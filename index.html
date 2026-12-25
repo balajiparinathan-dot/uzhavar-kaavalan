@@ -1,268 +1,467 @@
-/**
- * UZHAVAR KAAVALAN — Secure Gemini Vision Proxy (Cloudflare Worker)
- * Environment Secret Required: GEMINI_API_KEY
- */
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>UZHAVAR KAAVALAN | AI Crop Doctor</title>
+  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+  <style>
+    :root {
+      --uk-green-dark: #14532d;
+      --uk-green: #15803d;
+      --uk-green-light: #dcfce7;
+      --uk-gold: #ca8a04;
+      --uk-bg: #f8fafc;
+    }
+    body {
+      background-color: var(--uk-bg);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Tamil", sans-serif;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .uk-header {
+      background: linear-gradient(135deg, var(--uk-green-dark), var(--uk-green));
+    }
+    .spinner {
+      border: 3px solid #dcfce7;
+      border-top-color: #15803d;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
 
-const GEMINI_MODELS = [
-  'gemini-2.5-flash',
-  'gemini-3.8-flash',
-  'gemini-2.5-flash-lite',
-];
+  <header class="uk-header text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-wide">🌿 UZHAVAR KAAVALAN</h1>
+        <p id="subtitleText" class="text-xs sm:text-sm text-green-100">
+          AI Crop Doctor • Presented by S Abarna
+        </p>
+      </div>
+      <button
+        type="button"
+        id="langToggleBtn"
+        class="bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg transition"
+      >
+        தமிழ் / EN
+      </button>
+    </div>
+  </header>
 
-const RETRYABLE_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504]);
-const MAX_RETRIES_PER_MODEL = 2;
-const BASE_DELAY_MS = 1000;
+  <main class="max-w-4xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
-};
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+      <div class="mb-4">
+        <h2 id="uploadHeading" class="text-lg font-bold text-green-900">
+          AI Crop Disease Scanner
+        </h2>
+        <p id="uploadDesc" class="text-sm text-slate-600 mt-1">
+          Take a clear photo of the affected leaf or plant, or choose one from your gallery.
+        </p>
+      </div>
 
-function jsonResponse(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      ...CORS_HEADERS,
-    },
-  });
-}
+      <input
+        type="file"
+        id="cameraInput"
+        accept="image/*"
+        capture="environment"
+        class="hidden"
+      />
+      <input
+        type="file"
+        id="galleryInput"
+        accept="image/*"
+        class="hidden"
+      />
 
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button
+          type="button"
+          id="openCameraBtn"
+          class="flex items-center justify-center gap-2 bg-green-700 hover:bg-green-800 active:scale-[0.99] text-white font-semibold py-3 px-4 rounded-xl shadow-sm transition"
+        >
+          <span>📷</span>
+          <span id="cameraBtnLabel">Take Photo (Camera)</span>
+        </button>
 
-function buildCropDoctorPrompt() {
-  return `You are an expert agricultural plant pathologist specializing in Tamil Nadu crops (aligned with TNAU and ICAR guidelines).
-Analyze the uploaded plant/crop image carefully.
+        <button
+          type="button"
+          id="openGalleryBtn"
+          class="flex items-center justify-center gap-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-semibold py-3 px-4 rounded-xl transition"
+        >
+          <span>🖼️</span>
+          <span id="galleryBtnLabel">Upload from Gallery</span>
+        </button>
+      </div>
 
-Return ONLY valid JSON matching this exact schema (no markdown fences, no extra text):
-{
-  "is_plant": true,
-  "crop_name_en": "English name of the crop (or 'Unknown' if unclear)",
-  "crop_name_ta": "Tamil name of the crop",
-  "disease_name_en": "Exact disease or pest name, or 'Healthy Crop' if no disease is visible",
-  "disease_name_ta": "Exact disease or pest name in Tamil",
-  "severity_level": "Low | Moderate | High | Healthy",
-  "severity_ta": "குறைவு | மிதமானது | அதிகம் | ஆரோக்கியமானது",
-  "confidence_percent": 85,
-  "symptoms_en": ["Symptom 1", "Symptom 2"],
-  "symptoms_ta": ["அறிகுறி 1", "அறிகுறி 2"],
-  "treatment_en": ["Actionable organic/chemical treatment step 1", "Step 2"],
-  "treatment_ta": ["சிகிச்சை முறை 1", "சிகிச்சை முறை 2"],
-  "prevention_en": ["Preventive practice 1", "Preventive practice 2"],
-  "prevention_ta": ["தடுப்பு முறை 1", "தடுப்பு முறை 2"]
-}
+      <div id="previewContainer" class="hidden mt-5 space-y-4">
+        <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 max-h-80 flex items-center justify-center">
+          <img id="previewImage" src="" alt="Selected crop preview" class="max-h-80 object-contain w-full" />
+        </div>
 
-Rules:
-- If the image is NOT a plant, leaf, crop, or soil/farm subject, set "is_plant": false and explain clearly in both English and Tamil in disease_name_en and disease_name_ta.
-- Provide practical, safe, TNAU/ICAR-aligned agricultural guidance.
-- Never fabricate a disease if the leaf looks healthy.`;
-}
+        <div class="flex flex-wrap gap-3">
+          <button
+            type="button"
+            id="analyzeBtn"
+            class="flex-1 min-w-[180px] bg-green-700 hover:bg-green-800 disabled:opacity-50 text-white font-bold py-3 px-5 rounded-xl shadow-sm transition"
+          >
+            🔬 Analyze Crop Disease
+          </button>
+          <button
+            type="button"
+            id="clearBtn"
+            class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 px-4 rounded-xl transition"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
 
-async function callGeminiModel({ apiKey, model, imageBase64, mimeType }) {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+      <div id="loadingBox" class="hidden mt-5 p-4 rounded-xl bg-green-50 border border-green-200 flex items-center gap-3">
+        <div class="spinner shrink-0"></div>
+        <div>
+          <p id="loadingTitle" class="font-semibold text-green-900 text-sm">
+            Analyzing crop image with Gemini Vision AI...
+          </p>
+          <p id="loadingSub" class="text-xs text-green-700">
+            Checking symptoms, severity, and TNAU/ICAR treatment guidance.
+          </p>
+        </div>
+      </div>
 
-  const payload = {
-    contents: [
-      {
-        role: 'user',
-        parts: [
-          { text: buildCropDoctorPrompt() },
-          {
-            inline_data: {
-              mime_type: mimeType,
-              data: imageBase64,
-            },
-          },
-        ],
+      <div id="errorBox" class="hidden mt-5 p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 space-y-2">
+        <div class="flex items-start gap-2">
+          <span class="text-lg">⚠️</span>
+          <div class="flex-1">
+            <p id="errorTitle" class="font-bold text-sm">AI Service Temporarily Unavailable</p>
+            <p id="errorMessage" class="text-xs sm:text-sm text-red-800 mt-1"></p>
+          </div>
+        </div>
+        <button
+          type="button"
+          id="retryBtn"
+          class="hidden bg-red-700 hover:bg-red-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition"
+        >
+          Try Again / மீண்டும் முயற்சிக்கவும்
+        </button>
+      </div>
+    </section>
+
+    <section id="resultSection" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <h3 id="resultHeading" class="text-lg font-bold text-green-900">
+          🩺 Crop Diagnosis Report
+        </h3>
+        <span id="modelBadge" class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-mono"></span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="p-3.5 rounded-xl bg-green-50 border border-green-100">
+          <p class="text-xs font-semibold uppercase tracking-wider text-green-700">Crop Name / பயிர் பெயர்</p>
+          <p id="resCropEn" class="font-bold text-slate-900 mt-1"></p>
+          <p id="resCropTa" class="text-sm text-green-900 font-medium"></p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-100">
+          <p class="text-xs font-semibold uppercase tracking-wider text-amber-800">Disease / நோய் அடையாளம்</p>
+          <p id="resDiseaseEn" class="font-bold text-slate-900 mt-1"></p>
+          <p id="resDiseaseTa" class="text-sm text-amber-900 font-medium"></p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-600">Severity / தீவிரம்</p>
+          <div class="mt-1.5 flex items-center gap-2 flex-wrap">
+            <span id="resSeverityBadge" class="text-xs font-bold px-2.5 py-1 rounded-full"></span>
+            <span id="resSeverityTa" class="text-sm font-medium text-slate-700"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <div class="p-4 rounded-xl border border-slate-200">
+          <h4 class="font-bold text-slate-900 text-sm mb-2">🔍 Symptoms / அறிகுறிகள்</h4>
+          <ul id="resSymptomsEn" class="list-disc pl-5 text-sm text-slate-700 space-y-1"></ul>
+          <ul id="resSymptomsTa" class="list-disc pl-5 text-sm text-green-900 space-y-1 mt-2 pt-2 border-t border-slate-100"></ul>
+        </div>
+
+        <div class="p-4 rounded-xl border border-slate-200">
+          <h4 class="font-bold text-slate-900 text-sm mb-2">💊 Treatment / சிகிச்சை முறைகள்</h4>
+          <ul id="resTreatmentEn" class="list-disc pl-5 text-sm text-slate-700 space-y-1"></ul>
+          <ul id="resTreatmentTa" class="list-disc pl-5 text-sm text-green-900 space-y-1 mt-2 pt-2 border-t border-slate-100"></ul>
+        </div>
+
+        <div class="p-4 rounded-xl border border-slate-200">
+          <h4 class="font-bold text-slate-900 text-sm mb-2">🛡️ Prevention / தடுப்பு முறைகள்</h4>
+          <ul id="resPreventionEn" class="list-disc pl-5 text-sm text-slate-700 space-y-1"></ul>
+          <ul id="resPreventionTa" class="list-disc pl-5 text-sm text-green-900 space-y-1 mt-2 pt-2 border-t border-slate-100"></ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="text-center text-xs text-slate-500 py-4 border-t border-slate-200 bg-white">
+    UZHAVAR KAAVALAN • Bilingual AI Crop Doctor (Tamil &amp; English)
+  </footer>
+
+  <script>
+    const WORKER_API_URL = '[https://YOUR-WORKER-SUBDOMAIN.workers.dev](https://YOUR-WORKER-SUBDOMAIN.workers.dev)';
+
+    let currentLang = 'en';
+    let compressedBase64 = null;
+    let compressedMimeType = 'image/jpeg';
+
+    const I18N = {
+      en: {
+        subtitle: 'AI Crop Doctor • Presented by S Abarna',
+        uploadHeading: 'AI Crop Disease Scanner',
+        uploadDesc: 'Take a clear photo of the affected leaf or plant, or choose one from your gallery.',
+        cameraBtn: 'Take Photo (Camera)',
+        galleryBtn: 'Upload from Gallery',
+        analyzeBtn: '🔬 Analyze Crop Disease',
+        clearBtn: 'Clear',
+        loadingTitle: 'Analyzing crop image with Gemini Vision AI...',
+        loadingSub: 'Checking symptoms, severity, and TNAU/ICAR treatment guidance.',
+        resultHeading: '🩺 Crop Diagnosis Report',
+        errBusyTitle: 'AI Service Temporarily Busy',
+        errBusyMsg: 'Gemini Vision is experiencing high traffic right now. Please wait a few seconds and tap Try Again.',
+        errNetworkTitle: 'Connection Error',
+        errNetworkMsg: 'Could not reach the AI backend proxy. Please check your internet connection or Worker URL.',
+        errConfigTitle: 'Backend Proxy Not Configured',
+        errConfigMsg: 'Please deploy worker.js to Cloudflare Workers and update WORKER_API_URL in index.html.',
       },
-    ],
-    generationConfig: {
-      responseMimeType: 'application/json',
-      maxOutputTokens: 2048,
-    },
-  };
-
-  let lastStatus = 500;
-  let lastMessage = 'Unknown Gemini API error';
-
-  for (let attempt = 0; attempt <= MAX_RETRIES_PER_MODEL; attempt++) {
-    try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (response.ok) {
-        const rawText =
-          data?.candidates?.[0]?.content?.parts
-            ?.map((p) => p.text || '')
-            .join('')
-            .trim() || '';
-
-        if (!rawText) {
-          return {
-            ok: false,
-            status: 502,
-            retryable: false,
-            message: 'Empty response received from Gemini Vision model.',
-          };
-        }
-
-        const cleaned = rawText
-          .replace(/^```json\s*/i, '')
-          .replace(/^```\s*/i, '')
-          .replace(/```$/i, '')
-          .trim();
-
-        const parsed = JSON.parse(cleaned);
-        return { ok: true, model, analysis: parsed };
-      }
-
-      lastStatus = response.status;
-      lastMessage =
-        data?.error?.message || `Gemini API returned HTTP ${response.status}`;
-
-      if (!RETRYABLE_STATUS_CODES.has(response.status)) {
-        return {
-          ok: false,
-          status: lastStatus,
-          retryable: false,
-          message: lastMessage,
-        };
-      }
-    } catch (err) {
-      lastStatus = 503;
-      lastMessage = err?.message || 'Network error while contacting Gemini API';
-    }
-
-    if (attempt < MAX_RETRIES_PER_MODEL) {
-      const jitter = Math.floor(Math.random() * 450);
-      const delay = BASE_DELAY_MS * Math.pow(2, attempt) + jitter;
-      await sleep(delay);
-    }
-  }
-
-  return {
-    ok: false,
-    status: lastStatus,
-    retryable: true,
-    message: lastMessage,
-  };
-}
-
-export default {
-  async fetch(request, env) {
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
-    }
-
-    const url = new URL(request.url);
-    if (url.pathname === '/health' && request.method === 'GET') {
-      return jsonResponse({
-        status: 'ok',
-        service: 'uzhavar-kaavalan-ai-proxy',
-        models: GEMINI_MODELS,
-      });
-    }
-
-    if (request.method !== 'POST') {
-      return jsonResponse(
-        { error: 'Method not allowed. Use POST.', retryable: false },
-        405
-      );
-    }
-
-    if (!env.GEMINI_API_KEY) {
-      return jsonResponse(
-        {
-          error: 'Server configuration error: GEMINI_API_KEY is not set.',
-          retryable: false,
-        },
-        500
-      );
-    }
-
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return jsonResponse(
-        { error: 'Invalid JSON request body.', retryable: false },
-        400
-      );
-    }
-
-    const { imageBase64, mimeType } = body || {};
-    if (!imageBase64 || typeof imageBase64 !== 'string') {
-      return jsonResponse(
-        { error: 'Missing imageBase64 field.', retryable: false },
-        400
-      );
-    }
-
-    const safeMimeType =
-      typeof mimeType === 'string' && mimeType.startsWith('image/')
-        ? mimeType
-        : 'image/jpeg';
-
-    if (imageBase64.length > 8_000_000) {
-      return jsonResponse(
-        { error: 'Image is too large. Please upload an image under 5 MB.', retryable: false },
-        413
-      );
-    }
-
-    let lastFailure = {
-      status: 503,
-      message: 'All Gemini Vision models are currently busy.',
-      retryable: true,
+      ta: {
+        subtitle: 'செயற்கை நுண்ணறிவு பயிர் மருத்துவர் • வழங்குவோர்: S Abarna',
+        uploadHeading: 'AI பயிர் நோய் கண்டறிதல்',
+        uploadDesc: 'பாதிக்கப்பட்ட இலை அல்லது பயிரின் தெளிவான புகைப்படத்தை எடுக்கவும் அல்லது கேலரியிலிருந்து தேர்ந்தெடுக்கவும்.',
+        cameraBtn: 'புகைப்படம் எடுக்க (கேமரா)',
+        galleryBtn: 'கேலரியிலிருந்து பதிவேற்ற',
+        analyzeBtn: '🔬 பயிர் நோயை ஆய்வு செய்',
+        clearBtn: 'அழி',
+        loadingTitle: 'Gemini Vision AI மூலம் பயிர் படம் ஆய்வு செய்யப்படுகிறது...',
+        loadingSub: 'அறிகுறிகள், தீவிரம் மற்றும் TNAU/ICAR சிகிச்சை முறைகள் சரிபார்க்கப்படுகின்றன.',
+        resultHeading: '🩺 பயிர் நோய் ஆய்வு அறிக்கை',
+        errBusyTitle: 'AI சேவை தற்காலிகமாக பரபரப்பாக உள்ளது',
+        errBusyMsg: 'தற்போது அதிக பயனர்கள் பயன்படுத்துகின்றனர். சில வினாடிகள் கழித்து மீண்டும் முயற்சிக்கவும்.',
+        errNetworkTitle: 'இணைய இணைப்புப் பிழை',
+        errNetworkMsg: 'AI சேவையகத்தைத் தொடர்பு கொள்ள முடியவில்லை. உங்கள் இணைய இணைப்பைச் சரிபார்க்கவும்.',
+        errConfigTitle: 'சேவையகம் அமைக்கப்படவில்லை',
+        errConfigMsg: 'worker.js கோப்பை Cloudflare Workers-இல் பதிவேற்றி index.html-இல் WORKER_API_URL ஐ புதுப்பிக்கவும்.',
+      },
     };
 
-    for (const model of GEMINI_MODELS) {
-      const result = await callGeminiModel({
-        apiKey: env.GEMINI_API_KEY,
-        model,
-        imageBase64,
-        mimeType: safeMimeType,
+    const el = (id) => document.getElementById(id);
+
+    function applyLanguage() {
+      const t = I18N[currentLang];
+      el('subtitleText').textContent = t.subtitle;
+      el('uploadHeading').textContent = t.uploadHeading;
+      el('uploadDesc').textContent = t.uploadDesc;
+      el('cameraBtnLabel').textContent = t.cameraBtn;
+      el('galleryBtnLabel').textContent = t.galleryBtn;
+      el('analyzeBtn').textContent = t.analyzeBtn;
+      el('clearBtn').textContent = t.clearBtn;
+      el('loadingTitle').textContent = t.loadingTitle;
+      el('loadingSub').textContent = t.loadingSub;
+      el('resultHeading').textContent = t.resultHeading;
+    }
+
+    el('langToggleBtn').addEventListener('click', () => {
+      currentLang = currentLang === 'en' ? 'ta' : 'en';
+      applyLanguage();
+    });
+
+    el('openCameraBtn').addEventListener('click', () => {
+      el('cameraInput').value = '';
+      el('cameraInput').click();
+    });
+
+    el('openGalleryBtn').addEventListener('click', () => {
+      el('galleryInput').value = '';
+      el('galleryInput').click();
+    });
+
+    function compressImageFile(file, maxDimension = 1024, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Failed to read image file.'));
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image file.'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDimension || height > maxDimension) {
+              if (width > height) {
+                height = Math.round((height * maxDimension) / width);
+                width = maxDimension;
+              } else {
+                width = Math.round((width * maxDimension) / height);
+                height = maxDimension;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            const base64 = dataUrl.split(',')[1];
+            resolve({ dataUrl, base64, mimeType: 'image/jpeg' });
+          };
+          img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
       });
+    }
 
-      if (result.ok) {
-        return jsonResponse({
-          success: true,
-          modelUsed: result.model,
-          analysis: result.analysis,
-        });
-      }
+    async function handleFileSelected(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
 
-      lastFailure = result;
+      hideError();
+      el('resultSection').classList.add('hidden');
 
-      if (result.status === 400 || result.status === 401 || result.status === 403) {
-        break;
+      try {
+        const { dataUrl, base64, mimeType } = await compressImageFile(file);
+        compressedBase64 = base64;
+        compressedMimeType = mimeType;
+        el('previewImage').src = dataUrl;
+        el('previewContainer').classList.remove('hidden');
+      } catch (err) {
+        showError('Image Error', err.message || 'Could not process the selected image.', false);
       }
     }
 
-    const userStatus =
-      lastFailure.status === 429 || lastFailure.status === 503
-        ? lastFailure.status
-        : 502;
+    el('cameraInput').addEventListener('change', handleFileSelected);
+    el('galleryInput').addEventListener('change', handleFileSelected);
 
-    return jsonResponse(
-      {
-        success: false,
-        error: lastFailure.message,
-        code: lastFailure.status,
-        retryable: Boolean(lastFailure.retryable),
-      },
-      userStatus
-    );
-  },
-};
+    el('clearBtn').addEventListener('click', () => {
+      compressedBase64 = null;
+      el('previewImage').src = '';
+      el('previewContainer').classList.add('hidden');
+      el('resultSection').classList.add('hidden');
+      hideError();
+    });
+
+    function showError(title, message, canRetry = false) {
+      el('errorTitle').textContent = title;
+      el('errorMessage').textContent = message;
+      el('errorBox').classList.remove('hidden');
+      if (canRetry) {
+        el('retryBtn').classList.remove('hidden');
+      } else {
+        el('retryBtn').classList.add('hidden');
+      }
+    }
+
+    function hideError() {
+      el('errorBox').classList.add('hidden');
+      el('retryBtn').classList.add('hidden');
+    }
+
+    function renderList(elementId, items) {
+      const ul = el(elementId);
+      ul.innerHTML = '';
+      const arr = Array.isArray(items) && items.length ? items : ['—'];
+      arr.forEach((item) => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        ul.appendChild(li);
+      });
+    }
+
+    function renderSeverityBadge(level) {
+      const badge = el('resSeverityBadge');
+      const normalized = String(level || 'Unknown').toLowerCase();
+      badge.textContent = level || 'Unknown';
+      badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full ';
+      if (normalized.includes('high')) {
+        badge.className += 'bg-red-100 text-red-800';
+      } else if (normalized.includes('moderate')) {
+        badge.className += 'bg-amber-100 text-amber-800';
+      } else if (normalized.includes('low')) {
+        badge.className += 'bg-yellow-100 text-yellow-800';
+      } else {
+        badge.className += 'bg-green-100 text-green-800';
+      }
+    }
+
+    async function runCropAnalysis() {
+      if (!compressedBase64) return;
+      const t = I18N[currentLang];
+
+      if (!WORKER_API_URL || WORKER_API_URL.includes('YOUR-WORKER-SUBDOMAIN')) {
+        showError(t.errConfigTitle, t.errConfigMsg, false);
+        return;
+      }
+
+      hideError();
+      el('resultSection').classList.add('hidden');
+      el('loadingBox').classList.remove('hidden');
+      el('analyzeBtn').disabled = true;
+
+      try {
+        const response = await fetch(WORKER_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageBase64: compressedBase64,
+            mimeType: compressedMimeType,
+          }),
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok || !data.success || !data.analysis) {
+          if (response.status === 429 || response.status === 503 || data.retryable) {
+            showError(t.errBusyTitle, `${t.errBusyMsg} (HTTP ${response.status})`, true);
+          } else {
+            showError(
+              'Analysis Failed',
+              data.error || `Server returned HTTP ${response.status}.`,
+              false
+            );
+          }
+          return;
+        }
+
+        const a = data.analysis;
+        el('modelBadge').textContent = `Model: ${data.modelUsed || 'Gemini Vision'}`;
+        el('resCropEn').textContent = a.crop_name_en || 'Unknown';
+        el('resCropTa').textContent = a.crop_name_ta || '';
+        el('resDiseaseEn').textContent = a.disease_name_en || 'Unknown';
+        el('resDiseaseTa').textContent = a.disease_name_ta || '';
+        renderSeverityBadge(a.severity_level);
+        el('resSeverityTa').textContent = a.severity_ta || '';
+
+        renderList('resSymptomsEn', a.symptoms_en);
+        renderList('resSymptomsTa', a.symptoms_ta);
+        renderList('resTreatmentEn', a.treatment_en);
+        renderList('resTreatmentTa', a.treatment_ta);
+        renderList('resPreventionEn', a.prevention_en);
+        renderList('resPreventionTa', a.prevention_ta);
+
+        el('resultSection').classList.remove('hidden');
+        el('resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch {
+        showError(t.errNetworkTitle, t.errNetworkMsg, true);
+      } finally {
+        el('loadingBox').classList.add('hidden');
+        el('analyzeBtn').disabled = false;
+      }
+    }
+
+    el('analyzeBtn').addEventListener('click', runCropAnalysis);
+    el('retryBtn').addEventListener('click', runCropAnalysis);
+
+    applyLanguage();
+  </script>
+</body>
+</html>
