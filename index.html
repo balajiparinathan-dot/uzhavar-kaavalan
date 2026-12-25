@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>UZHAVAR KAAVALAN — The Farmer's Friend | Presented by S Abarna</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF8F0',
+            forest: '#1B4332',
+            forestDark: '#0F291E',
+            leaf: '#40916C',
+            leafBright: '#52B788',
+            sprout: '#D8F3DC',
+            gold: '#D4A373',
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Noto Sans Tamil"', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #FAF8F0; color: #1B4332; font-family: 'Plus Jakarta Sans', 'Noto Sans Tamil', sans-serif; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+    .glass-card { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(64, 145, 108, 0.18); box-shadow: 0 10px 30px -10px rgba(27, 67, 50, 0.12); }
+    .glass-dark { background: rgba(27, 67, 50, 0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.15); }
+    @keyframes floatLeaf { 0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 0; } 15% { opacity: 0.7; } 85% { opacity: 0.7; } 100% { transform: translateY(105vh) translateX(40px) rotate(360deg); opacity: 0; } }
+    .leaf-particle { position: fixed; top: -10vh; pointer-events: none; z-index: 1; animation: floatLeaf linear infinite; }
+    @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-enter { animation: fadeSlideUp 0.4s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div id="leaf-layer" aria-hidden="true"></div>
+  <div id="toast-box" class="fixed top-4 right-4 left-4 sm:left-auto z-50 pointer-events-none flex flex-col gap-2 items-end"></div>
+
+  <header id="app-header" class="hidden sticky top-0 z-40 bg-forest/95 text-white backdrop-blur-md border-b border-leaf/30 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+      <button onclick="navigate('home')" class="flex items-center gap-2.5 text-left group">
+        <div class="w-9 h-9 rounded-xl bg-leafBright/20 border border-leafBright/40 flex items-center justify-center text-lg group-hover:scale-105 transition">🌱</div>
+        <div>
+          <div class="font-extrabold tracking-wide text-sm sm:text-base leading-tight">UZHAVAR KAAVALAN</div>
+          <div class="text-[11px] text-sprout/80 leading-tight" data-i18n="presentedBy">Presented by S Abarna</div>
+        </div>
+      </button>
+      <div class="flex items-center gap-1.5 sm:gap-2.5">
+        <button onclick="toggleLanguage()" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-semibold border border-white/20 transition flex items-center gap-1">
+          🌐 <span id="header-lang-label">தமிழ்</span>
+        </button>
+        <button onclick="openApiModal()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-medium border border-white/15 transition">
+          🔑 <span class="hidden md:inline" data-i18n="apiKeyBtn">API</span>
+        </button>
+        <button onclick="navigate('admin-login')" class="px-2.5 py-1.5 rounded-lg bg-gold/25 hover:bg-gold/40 text-amber-100 text-xs sm:text-sm font-semibold border border-gold/40 transition">
+          🛡️ <span class="hidden sm:inline" data-i18n="adminBtn">Admin</span>
+        </button>
+        <button id="header-logout-btn" onclick="logoutFarmer()" class="hidden px-2.5 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/35 text-red-100 text-xs sm:text-sm font-semibold border border-red-400/30 transition">
+          🚪 <span class="hidden sm:inline" data-i18n="logoutBtn">Logout</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app-root" class="flex-1 relative z-10"></main>
+
+  <div id="api-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card bg-white rounded-2xl max-w-md w-full p-6 animate-enter">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-forest">🔑 <span data-i18n="apiModalTitle">AI Vision API Setup</span></h3>
+        <button onclick="closeApiModal()" class="text-gray-500 hover:text-gray-800 text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-xs sm:text-sm text-gray-600 mb-4" data-i18n="apiModalDesc">Connect a real Google Gemini Vision API key to enable live AI crop disease & pest detection. Stored only in your browser.</p>
+      <label class="block text-xs font-semibold text-forest mb-1">Gemini API Key</label>
+      <input id="gemini-key-input" type="password" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl border border-leaf/30 focus:outline-none focus:ring-2 focus:ring-leaf text-sm mb-3" />
+      <div class="text-[11px] text-gray-500 mb-4">Get a free key from <a href="https://aistudio.google.com/apikey" target="_blank" class="text-leaf underline font-semibold">Google AI Studio</a>.</div>
+      <div class="flex gap-2 justify-end">
+        <button onclick="clearApiKey()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100">Clear</button>
+        <button onclick="saveApiKey()" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-forest hover:bg-leaf transition">Save Key</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="camera-modal" class="hidden fixed inset-0 z-50 bg-black/85 flex flex-col items-center justify-center p-4">
+    <div class="bg-forestDark rounded-2xl max-w-lg w-full overflow-hidden border border-leaf/40 shadow-2xl">
+      <div class="p-3 flex items-center justify-between text-white border-b border-white/10">
+        <span class="font-bold text-sm">📷 Live Camera</span>
+        <button onclick="stopLiveCamera()" class="px-3 py-1 rounded-lg bg-red-500/80 text-xs font-bold">Close</button>
+      </div>
+      <div class="relative bg-black aspect-[4/3] flex items-center justify-center">
+        <video id="live-video" autoplay playsinline class="w-full h-full object-cover"></video>
+        <canvas id="live-canvas" class="hidden"></canvas>
+      </div>
+      <div class="p-4 flex justify-center gap-3 bg-forestDark">
+        <button onclick="captureLivePhoto()" class="px-6 py-2.5 rounded-full bg-leafBright text-forestDark font-extrabold text-sm shadow-lg hover:scale-105 transition">📸 Capture Photo</button>
+      </div>
+    </div>
+  </div>
+
+  <footer id="app-footer" class="hidden relative z-10 bg-forestDark text-sprout/80 py-6 mt-12 border-t border-leaf/20">
+    <div class="max-w-7xl mx-auto px-4 text-center text-xs sm:text-sm space-y-1">
+      <div class="font-bold text-white tracking-wide">UZHAVAR KAAVALAN — Presented by S ABARNA</div>
+      <div data-i18n="taglineBoth">விவசாயியின் நண்பன் – பயிர்களின் காவலன் | The Farmer's Friend – Protector of Crops</div>
+      <div class="text-[11px] text-sprout/60 pt-1">Verified Agricultural References: TNAU Agritech Portal • ICAR • Tamil Nadu Season & Crop Report (2020–21) • DES Govt. of India</div>
+    </div>
+  </footer>
+
+<script>
+const I18N = {
+  en: {
+    presentedBy: "Presented by S Abarna",
+    tagline: "The Farmer's Friend – Protector of Crops",
+    taglineBoth: "விவசாயியின் நண்பன் – பயிர்களின் காவலன் | The Farmer's Friend – Protector of Crops",
+    chooseLang: "Select Your Language / உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்",
+    enterPortal: "Enter Uzhavar Kaavalan",
+    continueHome: "Continue to Homepage",
+    adminBtn: "Admin", apiKeyBtn: "API Key", logoutBtn: "Logout",
+    regTitle: "Farmer Registration",
+    regSubtitle: "Register once — no OTP required. Your unique Farmer ID is generated instantly.",
+    returningBtn: "Already Registered? Quick Login",
+    newFarmerBtn: "New Farmer? Register Here",
+    quickLoginTitle: "Quick Farmer Login",
+    quickLoginSub: "Enter your registered Contact Number or Farmer ID (No OTP).",
+    loginBtn: "Login Instantly",
+    registerBtn: "Register & Enter Homepage",
+    farmerName: "Farmer Name", contactNumber: "Contact Number (10 digits)", village: "Village",
+    district: "District (Tamil Nadu)", taluk: "Taluk", pincode: "Pincode", mainCrop: "Main Crop",
+    purpose: "Purpose of Using This Website", welcomeBack: "Welcome,", farmerIdLabel: "Farmer ID",
+    homeSubtitle: "Choose a smart agricultural service below",
+    opt1Title: "CAMERA – AI CROP DOCTOR",
+    opt1Desc: "Take or upload a photo of a damaged leaf or crop to identify pests, diseases, organic, biological & TNAU/ICAR recommended treatments.",
+    opt1Btn: "Open AI Crop Doctor",
+    opt2Title: "TAMIL NADU CROP DATABASE",
+    opt2Desc: "Explore all 37 districts (2020–21 reporting period), 14 major crops, and complete 21-section TNAU & ICAR cultivation guides.",
+    opt2Btn: "Explore Crop Database",
+    pestLibTitle: "SPECIAL PEST & DISEASE MANAGEMENT LIBRARY",
+    pestLibDesc: "Verified TNAU & ICAR reference on insects, mode of attack, symptoms, organic, biological, chemical control & farmer safety precautions.",
+    pestLibBtn: "Open Pest Library",
+    backHome: "← Back to Homepage",
+    cameraTitle: "AI Crop Doctor",
+    cameraSub: "Capture with your phone camera or upload from gallery. Works smoothly without exiting.",
+    takePhotoMobile: "Take Photo (Mobile Camera)", openLiveCam: "Live Webcam", uploadGallery: "Upload from Gallery",
+    retake: "Retake / Clear", analyzeBtn: "Analyze Crop with AI Vision",
+    analyzing: "Analyzing plant image via Gemini Vision API...",
+    apiNotConnectedTitle: "Real AI Vision API Not Connected",
+    apiNotConnectedDesc: "UZHAVAR KAAVALAN never generates fake AI diagnoses. To analyze real crop photos, please configure your Gemini Vision API key using the button below.",
+    setupApiNow: "Configure Gemini API Key Now",
+    pastAnalyses: "Your Previous Crop Analyses",
+    noPastAnalyses: "No crop analyses saved yet. Upload a plant photo to start.",
+    dbTitle: "Tamil Nadu Crop Database (2020–21)",
+    dbSub: "Covers all 37 districts of the 2020–21 reporting period & 14 major crops with verified TNAU/ICAR guides.",
+    tabCrops: "14 Major Crops (21-Section Guides)", tabDistricts: "37 Districts (2020–21 Data)",
+    officialSources: "Official Government & TNAU Data Sources",
+    searchDistrict: "Search district...", searchPest: "Search crop, pest, or disease...",
+    apiModalTitle: "AI Vision API Setup",
+    apiModalDesc: "Connect a real Google Gemini Vision API key to enable live AI crop disease & pest detection.",
+    adminLoginTitle: "Admin Portal Login",
+    adminLoginSub: "Authorized access for Uzhavar Kaavalan analytics & farmer records.",
+    devNotice: "Development Demo Notice: Username 'Admin' / Password '2026' is for demo/development only. Production deployments must use server-side authentication.",
+    adminDashTitle: "Admin Analytics Dashboard", exportCsv: "Export Farmers CSV",
+    clickFarmerHint: "Click any farmer row to inspect full registration details, login history, viewed crops & AI camera analyses."
+  },
+  ta: {
+    presentedBy: "வழங்குபவர்: S அபர்ணா",
+    tagline: "விவசாயியின் நண்பன் – பயிர்களின் காவலன்",
+    taglineBoth: "விவசாயியின் நண்பன் – பயிர்களின் காவலன் | The Farmer's Friend – Protector of Crops",
+    chooseLang: "உங்கள் மொழியைத் தேர்ந்தெடுக்கவும் / Select Language",
+    enterPortal: "உழவர் காவலன் உள்ளே செல்லவும்",
+    continueHome: "முகப்புப் பக்கத்திற்குச் செல்லவும்",
+    adminBtn: "நிர்வாகி", apiKeyBtn: "API விசை", logoutBtn: "வெளியேறு",
+    regTitle: "விவசாயி பதிவு",
+    regSubtitle: "ஒருமுறை பதிவு செய்தால் போதும் — OTP தேவையில்லை. உங்கள் விவசாயி எண் உடனே உருவாக்கப்படும்.",
+    returningBtn: "ஏற்கனவே பதிவு செய்தவரா? உடனடி உள்நுழைவு",
+    newFarmerBtn: "புதிய விவசாயியா? இங்கே பதிவு செய்க",
+    quickLoginTitle: "விவசாயி உள்நுழைவு",
+    quickLoginSub: "உங்கள் மொபைல் எண் அல்லது விவசாயி எண்ணை உள்ளிடவும் (OTP இல்லை).",
+    loginBtn: "உடனடியாக உள்நுழைக",
+    registerBtn: "பதிவு செய்து உள்ளே செல்லவும்",
+    farmerName: "விவசாயி பெயர்", contactNumber: "தொடர்பு எண் (10 இலக்கங்கள்)", village: "கிராமம்",
+    district: "மாவட்டம் (தமிழ்நாடு)", taluk: "வட்டம் (தாலுகா)", pincode: "அஞ்சல் குறியீடு (Pincode)", mainCrop: "முக்கியப் பயிர்",
+    purpose: "இணையதளத்தைப் பயன்படுத்தும் நோக்கம்", welcomeBack: "நல்வரவு,", farmerIdLabel: "விவசாயி எண்",
+    homeSubtitle: "கீழே உள்ள விவசாய சேவையைத் தேர்ந்தெடுக்கவும்",
+    opt1Title: "கேமரா – AI பயிர் மருத்துவர்",
+    opt1Desc: "பாதிக்கப்பட்ட இலை அல்லது பயிரின் புகைப்படத்தை எடுத்து பூச்சி, நோய், இயற்கை, உயிரியல் மற்றும் TNAU/ICAR பரிந்துரைகளைப் பெறுங்கள்.",
+    opt1Btn: "AI பயிர் மருத்துவரைத் திற",
+    opt2Title: "தமிழ்நாடு பயிர் தரவுத்தளம்",
+    opt2Desc: "2020–21 காலகட்டத்தின் 37 மாவட்டங்கள், 14 முக்கியப் பயிர்கள் மற்றும் 21 பிரிவுகள் கொண்ட TNAU/ICAR சாகுபடி வழிகாட்டிகள்.",
+    opt2Btn: "பயிர் தரவுத்தளத்தைப் பார்வையிடு",
+    pestLibTitle: "சிறப்பு பூச்சி மற்றும் நோய் மேலாண்மை நூலகம்",
+    pestLibDesc: "பூச்சி தாக்குதல் முறை, அறிகுறிகள், தடுப்பு, இயற்கை, உயிரியல், ரசாயன மேலாண்மை மற்றும் பாதுகாப்பு முன்னெச்சரிக்கைகள்.",
+    pestLibBtn: "பூச்சி நூலகத்தைத் திற",
+    backHome: "← முகப்புப் பக்கத்திற்குத் திரும்பு",
+    cameraTitle: "AI பயிர் மருத்துவர்",
+    cameraSub: "மொபைல் கேமராவில் படம் எடுக்கவும் அல்லது கேலரியில் இருந்து பதிவேற்றவும்.",
+    takePhotoMobile: "படம் எடு (மொபைல் கேமரா)", openLiveCam: "நேரடி கேமரா", uploadGallery: "கேலரியில் பதிவேற்று",
+    retake: "மீண்டும் எடு / அழி", analyzeBtn: "AI மூலம் பயிரை ஆய்வு செய்",
+    analyzing: "Gemini Vision AI மூலம் படம் ஆய்வு செய்யப்படுகிறது...",
+    apiNotConnectedTitle: "AI Vision API இணைக்கப்படவில்லை",
+    apiNotConnectedDesc: "உழவர் காவலன் போலி AI முடிவுகளை வழங்காது. உண்மையான பயிர் ஆய்வு செய்ய கீழே உள்ள பொத்தானை அழுத்தி Gemini Vision API விசையை இணைக்கவும்.",
+    setupApiNow: "Gemini API விசையை இணைக்கவும்",
+    pastAnalyses: "உங்கள் முந்தைய பயிர் ஆய்வுகள்",
+    noPastAnalyses: "இதுவரை பயிர் ஆய்வுகள் எதுவும் சேமிக்கப்படவில்லை.",
+    dbTitle: "தமிழ்நாடு பயிர் தரவுத்தளம் (2020–21)",
+    dbSub: "2020–21 அறிக்கை காலகட்டத்தின் 37 மாவட்டங்கள் & 14 முக்கியப் பயிர்களின் TNAU/ICAR வழிகாட்டிகள்.",
+    tabCrops: "14 முக்கியப் பயிர்கள் (21-பிரிவு வழிகாட்டி)", tabDistricts: "37 மாவட்டங்கள் (2020–21 விவரம்)",
+    officialSources: "அதிகாரப்பூர்வ அரசு மற்றும் TNAU ஆதாரங்கள்",
+    searchDistrict: "மாவட்டத்தைத் தேடுங்கள்...", searchPest: "பயிர், பூச்சி அல்லது நோயைத் தேடுங்கள்...",
+    apiModalTitle: "AI Vision API அமைப்பு",
+    apiModalDesc: "நேரடி AI பயிர் நோய் கண்டறிதலுக்கு உங்கள் Google Gemini Vision API விசையை உள்ளிடவும்.",
+    adminLoginTitle: "நிர்வாகி உள்நுழைவு",
+    adminLoginSub: "உழவர் காவலன் பகுப்பாய்வு மற்றும் விவசாயி பதிவுகளைப் பார்வையிட உள்நுழைக.",
+    devNotice: "மேம்பாட்டு குறிப்பு: 'Admin' / '2026' என்பது டெமோ பயன்பாட்டிற்கு மட்டுமே.",
+    adminDashTitle: "நிர்வாகி பகுப்பாய்வுப் பலகை", exportCsv: "விவசாயிகள் CSV பதிவிறக்கம்",
+    clickFarmerHint: "முழு பதிவு விவரம், உள்நுழைவு வரலாறு, பார்த்த பயிர்கள் & AI ஆய்வுகளைப் பார்க்க எந்த விவசாயி வரிசையையும் கிளிக் செய்யவும்."
+  }
+};
+function t(key) { return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key; }
+
+const TN_DISTRICTS_2020_21 = [
+  { name: "Ariyalur", ta: "அரியலூர்", crops: ["Paddy", "Groundnut", "Sugarcane", "Cotton", "Maize"] },
+  { name: "Chengalpattu", ta: "செங்கல்பட்டு", crops: ["Paddy", "Groundnut", "Vegetables", "Fruits"] },
+  { name: "Chennai", ta: "சென்னை", crops: ["Vegetables", "Fruits (Urban Horticulture)"] },
+  { name: "Coimbatore", ta: "கோயம்புத்தூர்", crops: ["Coconut", "Banana", "Maize", "Cotton", "Vegetables", "Turmeric"] },
+  { name: "Cuddalore", ta: "கடலூர்", crops: ["Paddy", "Sugarcane", "Groundnut", "Banana", "Pulses", "Tapioca"] },
+  { name: "Dharmapuri", ta: "தருமபுரி", crops: ["Millets", "Paddy", "Sugarcane", "Groundnut", "Fruits", "Turmeric"] },
+  { name: "Dindigul", ta: "திண்டுக்கல்", crops: ["Maize", "Coconut", "Banana", "Vegetables", "Pulses", "Cotton"] },
+  { name: "Erode", ta: "ஈரோடு", crops: ["Turmeric", "Sugarcane", "Paddy", "Banana", "Coconut", "Groundnut"] },
+  { name: "Kallakurichi", ta: "கள்ளக்குறிச்சி", crops: ["Paddy", "Sugarcane", "Maize", "Groundnut", "Tapioca", "Cotton"] },
+  { name: "Kancheepuram", ta: "காஞ்சிபுரம்", crops: ["Paddy", "Groundnut", "Pulses", "Vegetables"] },
+  { name: "Kanniyakumari", ta: "கன்னியாகுமரி", crops: ["Coconut", "Banana", "Paddy", "Tapioca", "Fruits"] },
+  { name: "Karur", ta: "கரூர்", crops: ["Banana", "Paddy", "Sugarcane", "Millets", "Oilseeds"] },
+  { name: "Krishnagiri", ta: "கிருஷ்ணகிரி", crops: ["Fruits", "Millets", "Paddy", "Vegetables", "Groundnut"] },
+  { name: "Madurai", ta: "மதுரை", crops: ["Paddy", "Banana", "Cotton", "Sugarcane", "Millets", "Pulses"] },
+  { name: "Nagapattinam", ta: "நாகப்பட்டினம் (மயிலாடுதுறை உட்பட 2020-21)", crops: ["Paddy", "Pulses", "Coconut", "Groundnut"], note: "Includes Mayiladuthurai area for 2020–21 statistical reporting period." },
+  { name: "Namakkal", ta: "நாமக்கல்", crops: ["Tapioca", "Groundnut", "Sugarcane", "Maize", "Paddy", "Turmeric"] },
+  { name: "Perambalur", ta: "பெரம்பலூர்", crops: ["Maize", "Cotton", "Paddy", "Sugarcane", "Vegetables"] },
+  { name: "Pudukkottai", ta: "புதுக்கோட்டை", crops: ["Paddy", "Groundnut", "Sugarcane", "Banana", "Coconut"] },
+  { name: "Ramanathapuram", ta: "இராமநாதபுரம்", crops: ["Paddy", "Millets", "Cotton", "Vegetables", "Pulses"] },
+  { name: "Ranipet", ta: "இராணிப்பேட்டை", crops: ["Paddy", "Groundnut", "Sugarcane", "Pulses", "Vegetables"] },
+  { name: "Salem", ta: "சேலம்", crops: ["Tapioca", "Paddy", "Maize", "Turmeric", "Groundnut", "Cotton", "Fruits"] },
+  { name: "Sivaganga", ta: "சிவகங்கை", crops: ["Paddy", "Sugarcane", "Groundnut", "Coconut", "Pulses"] },
+  { name: "Tenkasi", ta: "தென்காசி", crops: ["Paddy", "Banana", "Coconut", "Cotton", "Vegetables", "Pulses"] },
+  { name: "Thanjavur", ta: "தஞ்சாவூர்", crops: ["Paddy", "Coconut", "Sugarcane", "Banana", "Pulses", "Oilseeds"] },
+  { name: "The Nilgiris", ta: "நீலகிரி", crops: ["Vegetables", "Fruits", "Spices & Plantation Crops"] },
+  { name: "Theni", ta: "தேனி", crops: ["Banana", "Coconut", "Sugarcane", "Paddy", "Fruits", "Vegetables"] },
+  { name: "Thiruvallur", ta: "திருவள்ளூர்", crops: ["Paddy", "Groundnut", "Pulses", "Vegetables", "Fruits"] },
+  { name: "Thiruvarur", ta: "திருவாரூர்", crops: ["Paddy", "Pulses", "Cotton", "Coconut", "Oilseeds"] },
+  { name: "Thoothukudi", ta: "தூத்துக்குடி", crops: ["Banana", "Millets", "Pulses", "Cotton", "Paddy", "Vegetables"] },
+  { name: "Tiruchirappalli", ta: "திருச்சிராப்பள்ளி", crops: ["Paddy", "Banana", "Sugarcane", "Cotton", "Maize", "Pulses"] },
+  { name: "Tirunelveli", ta: "திருநெல்வேலி", crops: ["Paddy", "Banana", "Coconut", "Pulses", "Vegetables"] },
+  { name: "Tirupathur", ta: "திருப்பத்தூர்", crops: ["Paddy", "Sugarcane", "Groundnut", "Coconut", "Fruits"] },
+  { name: "Tiruppur", ta: "திருப்பூர்", crops: ["Coconut", "Maize", "Banana", "Vegetables", "Cotton", "Millets"] },
+  { name: "Tiruvannamalai", ta: "திருவண்ணாமலை", crops: ["Paddy", "Groundnut", "Sugarcane", "Millets", "Pulses"] },
+  { name: "Vellore", ta: "வேலூர்", crops: ["Paddy", "Sugarcane", "Groundnut", "Coconut", "Banana"] },
+  { name: "Viluppuram", ta: "விழுப்புரம்", crops: ["Paddy", "Sugarcane", "Groundnut", "Tapioca", "Pulses", "Oilseeds"] },
+  { name: "Virudhunagar", ta: "விருதுநகர்", crops: ["Cotton", "Millets", "Pulses", "Paddy", "Vegetables", "Oilseeds"] }
+];
+
+const CROPS_DATA = [
+  { id: "paddy", name: "Paddy (Rice)", ta: "நெல்", icon: "🌾", img: "https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=800&q=80",
+    intro: { en: "Staple food crop of Tamil Nadu cultivated across Kuruvai, Samba, and Navarai seasons.", ta: "தமிழ்நாட்டின் முக்கிய உணவுப் பயிர். குறுவை, சம்பா மற்றும் நவரை பட்டங்களில் பயிரிடப்படுகிறது." },
+    soil: { en: "Clayey loam and alluvial soils with good water retention (pH 5.5–7.0).", ta: "களிமண் மற்றும் வண்டல் மண் (pH 5.5–7.0)." },
+    climate: { en: "Hot and humid tropical climate (22°C–35°C).", ta: "வெப்பமான மற்றும் ஈரப்பதமான காலநிலை (22°C–35°C)." },
+    season: { en: "Kuruvai (Jun–Jul), Samba (Aug–Sep), Thaladi (Sep–Oct), Navarai (Dec–Jan).", ta: "குறுவை, சம்பா, தாளடி, நவரை பட்டங்கள்." },
+    landPrep: { en: "Plough twice, puddle thoroughly with standing water, and level cleanly.", ta: "இரண்டு முறை உழுது சேற்றுழவு செய்து நிலத்தை சமப்படுத்தவும்." },
+    seedSelection: { en: "ADT 43, ADT 45, CO 51, BPT 5204, CR 1009 Sub-1.", ta: "ADT 43, ADT 45, CO 51, BPT 5204, CR 1009." },
+    seedQty: { en: "Short: 60 kg/ha; Medium: 40 kg/ha; Long: 30 kg/ha; SRI: 7.5 kg/ha.", ta: "குறுகிய காலம்: 60 கிலோ; மத்தியம்: 40 கிலோ; SRI: 7.5 கிலோ/எக்டர்." },
+    seedTreatment: { en: "Pseudomonas fluorescens @ 10 g/kg seed as per TNAU guide.", ta: "சூடோமோனாஸ் 10 கிராம்/கிலோ விதை நேர்த்தி." },
+    sowing: { en: "Transplanting 14–25 day seedlings or direct drum seeding.", ta: "14–25 நாள் நாற்று நடவு அல்லது டிரம் சீடர் விதைப்பு." },
+    spacing: { en: "15×10 cm (short), 20×10 cm (medium/long), 25×25 cm (SRI).", ta: "15×10 செ.மீ, 20×10 செ.மீ, 25×25 செ.மீ (SRI)." },
+    irrigation: { en: "Maintain 2.5 cm thin film of water; alternate wetting and drying.", ta: "2.5 செ.மீ நீர் நிறுத்தி காய்ச்சலும் பாய்ச்சலுமாக நீர் பாய்ச்சவும்." },
+    fertilizer: { en: "FYM 12.5 t/ha + TNAU soil-test based NPK in splits.", ta: "தொழுவுரம் 12.5 டன்/எக்டர் + மண் பரிசோதனைப்படி NPK." },
+    weed: { en: "Cono-weeder in SRI or TNAU pre-emergence herbicide + hand weeding.", ta: "கோனோவீடர் களை எடுத்தல் மற்றும் TNAU களை மேலாண்மை." },
+    insects: { en: "Yellow Stem Borer, Brown Planthopper (BPH), Leaf Folder, Gall Midge.", ta: "மஞ்சள் தண்டுத் துளைப்பான், புகையான், இலைச் சுருட்டுப் புழு." },
+    diseases: { en: "Rice Blast, Bacterial Leaf Blight, Sheath Blight, Brown Spot.", ta: "குலை நோய், பாக்டீரியா இலைக் கருகல், இலை உறை கருகல்." },
+    prevention: { en: "Resistant varieties, avoid excess nitrogen, clean bunds, light traps.", ta: "எதிர்ப்பு ரகங்கள், அதிக தழைச்சத்தைத் தவிர்த்தல், சுத்தமான வரப்புகள்." },
+    organic: { en: "NSKE 5%, Neem oil 3%, Panchagavya spray.", ta: "வேப்பங்கொட்டைச் சாறு 5%, வேப்பெண்ணெய் 3%, பஞ்சகவ்யா." },
+    biological: { en: "Trichogramma japonicum @ 5 cc/ha; conserve spiders & mirid bugs.", ta: "டிரைக்கோகிரம்மா ஜப்பானிக்கம் 5 சிசி/எக்டர் விடுதல்." },
+    ipm: { en: "Pheromone traps (12/ha), bird perches (20/ha), 30 cm alleyways against BPH.", ta: "இனக்கவர்ச்சிப் பொறி (12/எக்டர்), பறவைத் தாங்கி, பட்டம் விடுதல்." },
+    chemical: { en: "Use TNAU/ICAR approved molecules strictly at ETL with Agri Officer advice.", ta: "பொருளாதார சேத நிலை தாண்டினால் மட்டுமே TNAU பரிந்துரை மருந்துகளைப் பயன்படுத்தவும்." },
+    harvesting: { en: "Harvest when 80% panicles turn straw yellow; dry to 12–14% moisture.", ta: "80% கதிர்கள் முற்றியதும் அறுவடை செய்து 12–14% ஈரப்பதத்தில் உலர்த்தவும்." }
+  },
+  { id: "sugarcane", name: "Sugarcane", ta: "கரும்பு", icon: "🎋", img: "https://images.unsplash.com/photo-1605000797499-95a51c5269ae?auto=format&fit=crop&w=800&q=80",
+    intro: { en: "Major cash crop across Erode, Viluppuram, Cuddalore, and Kallakurichi.", ta: "ஈரோடு, விழுப்புரம், கடலூர், கள்ளக்குறிச்சி மாவட்டங்களின் முக்கிய பணப்பயிர்." },
+    soil: { en: "Deep, well-drained loamy soils (pH 6.5–7.5).", ta: "வடிகால் வசதியுள்ள ஆழமான இருமண்பாடு மண்." },
+    climate: { en: "Warm tropical climate (25°C–38°C) with bright sunshine.", ta: "வெப்பமண்டல காலநிலை (25°C–38°C)." },
+    season: { en: "Early (Dec–Jan), Mid (Feb–Mar), Late (Apr–May).", ta: "முன்பட்டம், மத்திய பட்டம், பின்பட்டம்." },
+    landPrep: { en: "Deep chisel ploughing; form ridges 90–150 cm apart (SSI).", ta: "ஆழ உழவு செய்து 90–150 செ.மீ பார்கள் அமைக்கவும்." },
+    seedSelection: { en: "CO 86032, CO 0212, CO 11015 (disease-free 7-month seed cane).", ta: "CO 86032, CO 0212, CO 11015." },
+    seedQty: { en: "75,000 two-bud setts/ha or 12,500 SSI seedlings/ha.", ta: "75,000 இரு பரு கரணைகள் அல்லது 12,500 SSI நாற்றுகள்." },
+    seedTreatment: { en: "Aerated Steam Therapy or TNAU fungicide + biofertilizer sett dip.", ta: "நீராவி நேர்த்தி அல்லது TNAU கரணை நேர்த்தி." },
+    sowing: { en: "Plant setts in moist furrows or transplant 25–30 day SSI seedlings.", ta: "பார்களில் கரணை நடவு அல்லது SSI நாற்று நடவு." },
+    spacing: { en: "90 cm (conventional) or 150×60 cm (SSI).", ta: "90 செ.மீ அல்லது 150×60 செ.மீ (SSI)." },
+    irrigation: { en: "Drip fertigation recommended; irrigate every 7–10 days.", ta: "சொட்டு நீர்ப் பாசனம் சிறந்தது." },
+    fertilizer: { en: "FYM 12.5 t/ha + TNAU NPK (275:62.5:112.5 kg/ha) + micronutrients.", ta: "தொழுவுரம் 12.5 டன் + TNAU NPK உரங்கள்." },
+    weed: { en: "Trash mulching 3–5 t/ha, earthing up at 45 & 90 days.", ta: "தோகை மூடாக்கு, 45 & 90-ஆம் நாளில் மண் அணைத்தல்." },
+    insects: { en: "Early Shoot Borer, Internode Borer, White Grub, Woolly Aphid.", ta: "இளங்குருத்துப் புழு, இடைக்கணுப் புழு, வெள்ளை வேர்ப்புழு." },
+    diseases: { en: "Red Rot, Smut, Grassy Shoot Disease.", ta: "செவ்வழுகல், கரிப்பூட்டை, புல் தண்டு நோய்." },
+    prevention: { en: "Healthy nursery seed cane, trash mulching, avoid ratooning red-rot fields.", ta: "நோயற்ற கரணை, செவ்வழுகல் வயலில் மறுதாம்பு தவிர்த்தல்." },
+    organic: { en: "Neem cake 250 kg/ha, NSKE 5%, trash mulching.", ta: "வேப்பம் பிண்ணாக்கு, வேப்பங்கொட்டைச் சாறு 5%." },
+    biological: { en: "Trichogramma chilonis @ 5 cc/ha 6 times; Metarhizium for white grub.", ta: "டிரைக்கோகிரம்மா கைலோனிஸ் 5 சிசி/எக்டர் 6 முறை விடுதல்." },
+    ipm: { en: "Pheromone traps, detrashing at 5th & 7th month, propping.", ta: "இனக்கவர்ச்சிப் பொறி, தோகை உரித்தல், விட்டம் கட்டுதல்." },
+    chemical: { en: "Use only TNAU/SBI-ICAR approved treatments with field officer advice.", ta: "TNAU/SBI பரிந்துரை மருந்துகளை மட்டும் ஆலோசனையுடன் பயன்படுத்தவும்." },
+    harvesting: { en: "Harvest at 11–12 months when Brix reaches 18–20%.", ta: "11–12 மாதங்களில் பிரிக்ஸ் 18–20% எட்டியதும் அறுவடை செய்க." }
+  },
+  { id: "groundnut", name: "Groundnut", ta: "நிலக்கடலை", icon: "🥜", img: "https://images.unsplash.com/photo-1567892737950-30c4db37cd89?auto=format&fit=crop&w=800&q=80",
+    intro: { en: "Leading oilseed crop in Tiruvannamalai, Viluppuram, Vellore, and Namakkal.", ta: "திருவண்ணாமலை, விழுப்புரம், வேலூர், நாமக்கல் மாவட்டங்களின் முக்கிய எண்ணெய் வித்து." },
+    soil: { en: "Well-drained sandy loam and red loamy soils (pH 6.0–7.0).", ta: "மணற்பாங்கான மற்றும் செம்மண் நிலங்கள்." },
+    climate: { en: "Warm tropical climate (25°C–33°C).", ta: "வெப்பமான காலநிலை (25°C–33°C)." },
+    season: { en: "Rainfed: Jun–Jul; Irrigated: Dec–Jan & Apr–May.", ta: "மானாவாரி: ஆடிப் பட்டம்; இறவை: மார்கழிப் பட்டம்." },
+    landPrep: { en: "Plough 3–4 times to fine tilth; apply FYM 12.5 t/ha.", ta: "3–4 முறை உழுது தொழுவுரம் 12.5 டன்/எக்டர் இடவும்." },
+    seedSelection: { en: "TMV 7, TMV 13, VRI 2, VRI 8, CO 7.", ta: "TMV 7, TMV 13, VRI 2, VRI 8, CO 7." },
+    seedQty: { en: "125–140 kg kernels/ha.", ta: "125–140 கிலோ/எக்டர்." },
+    seedTreatment: { en: "Trichoderma viride 4 g/kg + Rhizobium + Phosphobacteria.", ta: "டிரைக்கோடெர்மா 4 கிராம்/கிலோ + ரைசோபியம்." },
+    sowing: { en: "Dibbling or seed drill at 4–5 cm depth.", ta: "4–5 செ.மீ ஆழத்தில் விதைத்தல்." },
+    spacing: { en: "30×10 cm.", ta: "30×10 செ.மீ." },
+    irrigation: { en: "Critical at Flowering, Pegging, and Pod development.", ta: "பூத்தல், விழுது இறங்கும் மற்றும் காய் பிடிக்கும் பருவம்." },
+    fertilizer: { en: "Gypsum @ 400 kg/ha at 40–45 DAS during earthing up + TNAU NPK.", ta: "40–45 நாளில் ஜிப்சம் 400 கிலோ/எக்டர் + மண் அணைத்தல்." },
+    weed: { en: "Hand weeding at 20 & 40 DAS; do not disturb soil after 45 DAS.", ta: "20, 40-ஆம் நாட்களில் களை எடுத்தல்." },
+    insects: { en: "Leaf Miner, Red Hairy Caterpillar, Spodoptera, Thrips.", ta: "சுருள் பூச்சி, சிவப்பு கம்பளிப் புழு, புரோடீனியா." },
+    diseases: { en: "Tikka Leaf Spot, Rust, Root Rot, Bud Necrosis.", ta: "டிக்கா இலைப் புள்ளி, துரு நோய், வேர் அழுகல்." },
+    prevention: { en: "Border crop of Bajra/Sorghum (4 rows) against thrips/virus.", ta: "வரப்புப் பயிராக கம்பு/சோளம் 4 வரிசை விதைத்தல்." },
+    organic: { en: "Neem cake 250 kg/ha, NSKE 5%, Castor trap crop.", ta: "வேப்பம் பிண்ணாக்கு, NSKE 5%, ஆமணக்கு பொறிப் பயிர்." },
+    biological: { en: "Pseudomonas, Trichoderma soil application, SlNPV for Spodoptera.", ta: "சூடோமோனாஸ், டிரைக்கோடெர்மா, SlNPV." },
+    ipm: { en: "Light traps & pheromone traps (12/ha).", ta: "விளக்குப் பொறி & இனக்கவர்ச்சிப் பொறி (12/எக்டர்)." },
+    chemical: { en: "Follow TNAU/ICAR label recommendations only at ETL.", ta: "பொருளாதார சேத நிலை தாண்டினால் மட்டுமே TNAU பரிந்துரை மருந்துகள்." },
+    harvesting: { en: "Harvest at 105–115 days; dry pods to <9% moisture.", ta: "105–115 நாட்களில் அறுவடை செய்து <9% ஈரப்பதத்தில் உலர்த்தவும்." }
+  },
+  { id: "cotton", name: "Cotton", ta: "பருத்தி", icon: "☁️", img: "https://images.unsplash.com/photo-1595841696677-6489ff3f8cd1?auto=format&fit=crop&w=800&q=80",
+    intro: { en: "Important fibre crop in Perambalur, Virudhunagar, Salem, and Madurai.", ta: "பெரம்பலூர், விருதுநகர், சேலம், மதுரை மாவட்டங்களின் முக்கிய நார்ப்பயிர்." },
+    soil: { en: "Deep black cotton soil and well-drained red loams (pH 6.5–8.0).", ta: "கரிசல் மண் மற்றும் செம்மண்." },
+    climate: { en: "Warm dry climate (25°C–38°C) with sunny weather at boll bursting.", ta: "வெப்பமான வறண்ட காலநிலை." },
+    season: { en: "Winter Irrigated (Aug–Sep), Summer (Feb–Mar), Rainfed (Sep–Oct).", ta: "குளிர்கால இறவை, கோடை இறவை, மானாவாரி." },
+    landPrep: { en: "Summer deep ploughing; form ridges and furrows.", ta: "கோடை ஆழ உழவு செய்து பார்கள் அமைக்கவும்." },
+    seedSelection: { en: "CO 14, CO 17, MCU 5, Suraj, or TNAU approved hybrids.", ta: "CO 14, CO 17, MCU 5, சூரஜ்." },
+    seedQty: { en: "7.5–15 kg/ha (varieties); 2–2.5 kg/ha (hybrids).", ta: "ரகங்கள்: 7.5–15 கிலோ; ஒட்டு ரகங்கள்: 2–2.5 கிலோ." },
+    seedTreatment: { en: "Acid delinting + Trichoderma viride 4 g/kg + Azospirillum.", ta: "அமில நேர்த்தி + டிரைக்கோடெர்மா + அசோஸ்பைரில்லம்." },
+    sowing: { en: "Dibbling on ridge side at 3–4 cm depth.", ta: "பார்களின் பக்கவாட்டில் 3–4 செ.மீ ஆழத்தில் விதைத்தல்." },
+    spacing: { en: "75×30 cm (varieties) or 120×60 cm (hybrids).", ta: "75×30 செ.மீ அல்லது 120×60 செ.மீ." },
+    irrigation: { en: "Critical at Square formation, Flowering, Boll development.", ta: "பூத்தல் மற்றும் காய் பிடிக்கும் பருவம்." },
+    fertilizer: { en: "FYM 12.5 t/ha + TNAU NPK + 2% DAP spray at flowering.", ta: "தொழுவுரம் + TNAU NPK + 2% DAP தெளிப்பு." },
+    weed: { en: "Hand weeding at 20 & 45 DAS; earthing up.", ta: "20, 45-ஆம் நாளில் களை எடுத்து மண் அணைத்தல்." },
+    insects: { en: "Pink Bollworm, American Bollworm, Whitefly, Jassids, Mealybug.", ta: "இளஞ்சிவப்பு காய்ப்புழு, அமெரிக்கன் காய்ப்புழு, வெள்ளை ஈ, மாவுப்பூச்சி." },
+    diseases: { en: "Alternaria Leaf Spot, Bacterial Blight, Root Rot.", ta: "இலைப்புள்ளி, பாக்டீரியா கருகல், வேர் அழுகல்." },
+    prevention: { en: "Terminate crop within 160 days to break Pink Bollworm cycle.", ta: "160 நாட்களுக்குள் பயிரை முடித்து இளஞ்சிவப்பு காய்ப்புழுவைத் தடுக்கவும்." },
+    organic: { en: "Neem oil 2%, Yellow sticky traps (12/ha), Marigold trap crop.", ta: "வேப்பெண்ணெய் 2%, மஞ்சள் ஒட்டும் பொறி, சாமந்தி பொறிப் பயிர்." },
+    biological: { en: "Chrysoperla carnea, Trichogramma chilonis, HaNPV.", ta: "கிரைசோபெர்லா, டிரைக்கோகிரம்மா, HaNPV." },
+    ipm: { en: "Pheromone traps for Pink Bollworm, bird perches.", ta: "இனக்கவர்ச்சிப் பொறி, பறவைத் தாங்கி." },
+    chemical: { en: "Rotate IRAC groups strictly as per CICR/TNAU guidelines.", ta: "TNAU/CICR பரிந்துரைப்படி மருந்துகளை மாற்றிப் பயன்படுத்தவும்." },
+    harvesting: { en: "Pick fully burst dry bolls in morning hours.", ta: "நன்கு வெடித்த பருத்தியை காலை நேரத்தில் பறிக்கவும்." }
+  },
+  { id: "maize", name: "Maize", ta: "மக்காச்சோளம்", icon: "🌽", img: "https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=800&q=80",
+    intro: { en: "High-yielding cereal grown in Perambalur, Salem, Dindigul, Coimbatore, and Tiruppur.", ta: "பெரம்பலூர், சேலம், திண்டுக்கல், கோவை மாவட்டங்களின் முக்கிய தானியப் பயிர்." },
+    soil: { en: "Well-drained fertile loamy soils (pH 6.0–7.5).", ta: "வடிகால் உள்ள வளமான இருமண்பாடு மண்." },
+    climate: { en: "Warm climate (20°C–35°C).", ta: "வெப்பமான காலநிலை (20°C–35°C)." },
+    season: { en: "Kharif (Jun–Jul), Rabi (Sep–Oct), Summer (Jan–Feb).", ta: "காரீப், ரபி, கோடை இறவை." },
+    landPrep: { en: "Plough 2–3 times, FYM 12.5 t/ha, form 60 cm ridges.", ta: "2–3 உழவு, தொழுவுரம், 60 செ.மீ பார்கள்." },
+    seedSelection: { en: "CO (H) M 6, CO (H) M 8, CO 6.", ta: "CO (H) M 6, CO (H) M 8, CO 6." },
+    seedQty: { en: "15–20 kg/ha.", ta: "15–20 கிலோ/எக்டர்." },
+    seedTreatment: { en: "TNAU seed treatment against downy mildew + Azospirillum.", ta: "அடிச்சாம்பல் தடுப்பு விதை நேர்த்தி + அசோஸ்பைரில்லம்." },
+    sowing: { en: "Dibbling on ridge side at 4 cm depth.", ta: "பார்களில் 4 செ.மீ ஆழத்தில் விதைத்தல்." },
+    spacing: { en: "60×25 cm (irrigated) or 45×20 cm (rainfed).", ta: "60×25 செ.மீ அல்லது 45×20 செ.மீ." },
+    irrigation: { en: "Critical at Knee-high, Tasseling, Silking, Grain filling.", ta: "முழங்கால் உயரம், பூங்கொத்து, கதிர் பிடிக்கும் பருவம்." },
+    fertilizer: { en: "TNAU NPK + Zinc Sulphate 37.5 kg/ha + Maize Maxim.", ta: "TNAU NPK + துத்தநாக சல்பேட் + மெய்ஸ் மேக்சிம்." },
+    weed: { en: "Hand weeding at 25 DAS & earthing up.", ta: "25-ஆம் நாளில் களை எடுத்து மண் அணைத்தல்." },
+    insects: { en: "Fall Armyworm, Stem Borer, Cob Borer.", ta: "படைப்புழு (Fall Armyworm), தண்டுத் துளைப்பான்." },
+    diseases: { en: "Downy Mildew, Turcicum Leaf Blight.", ta: "அடிச்சாம்பல் நோய், இலைக் கருகல்." },
+    prevention: { en: "Deep summer ploughing, synchronous sowing, cowpea intercrop.", ta: "கோடை உழவு, ஒரே சமயத்தில் விதைப்பு, காராமணி ஊடுபயிர்." },
+    organic: { en: "Azadirachtin 1500 ppm whorl spray, sand + lime (9:1) in whorl.", ta: "அசாடிராக்டின் 1500 ppm, மணல் + சுண்ணாம்பு குருத்தில் இடுதல்." },
+    biological: { en: "Metarhizium rileyi, Bt, Trichogramma pretiosum.", ta: "மெட்டாரைசியம் ரைலி, Bt, டிரைக்கோகிரம்மா." },
+    ipm: { en: "Fall Armyworm pheromone traps (12/ha).", ta: "படைப்புழு இனக்கவர்ச்சிப் பொறி (12/எக்டர்)." },
+    chemical: { en: "TNAU/IIMR whorl sprays strictly at ETL.", ta: "படைப்புழு சேதம் அதிகமானால் TNAU பரிந்துரை மருந்துகள்." },
+    harvesting: { en: "Harvest at 95–110 days; dry grains to 12% moisture.", ta: "95–110 நாட்களில் அறுவடை செய்து 12% ஈரப்பதத்தில் உலர்த்தவும்." }
+  },
+  { id: "banana", name: "Banana", ta: "வாழை", icon: "🍌", img: "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=800&q=80",
+    intro: { en: "Premier fruit crop of Trichy, Theni, Thoothukudi, Erode, and Coimbatore.", ta: "திருச்சி, தேனி, தூத்துக்குடி, ஈரோடு, கோவை மாவட்டங்களின் முக்கிய பழப்பயிர்." },
+    soil: { en: "Deep, rich, well-drained loamy soil (pH 6.0–7.5).", ta: "ஆழமான வடிகால் உள்ள வளமான மண்." },
+    climate: { en: "Warm humid tropical climate (20°C–35°C).", ta: "வெப்பமான ஈரப்பத காலநிலை." },
+    season: { en: "Feb–Apr (Wetlands), Jan–Feb & Nov–Dec (Garden lands).", ta: "பிப்–ஏப், ஜன–பிப், நவ–டிச." },
+    landPrep: { en: "Dig 45×45×45 cm pits; fill with topsoil + 10 kg FYM + neem cake.", ta: "45 செ.மீ குழிகளில் தொழுவுரம் + வேப்பம் பிண்ணாக்கு நிரப்பவும்." },
+    seedSelection: { en: "Grand Naine (G9), Poovan, Rasthali, Nendran, Red Banana.", ta: "G9, பூவன், ரஸ்தாளி, நேந்திரன், செவ்வாழை." },
+    seedQty: { en: "2,500–3,000 tissue culture plants or suckers/ha.", ta: "2,500–3,000 கன்றுகள்/எக்டர்." },
+    seedTreatment: { en: "Pare rhizome & treat with Pseudomonas as per TNAU guide.", ta: "கிழங்கைச் சீவி சூடோமோனாஸ் நேர்த்தி." },
+    sowing: { en: "Plant healthy tissue culture plants or sword suckers.", ta: "திசு வளர்ப்புக் கன்றுகள் அல்லது ஈட்டி கன்றுகள் நடவு." },
+    spacing: { en: "1.8×1.8 m (G9) or 2.1×2.1 m (Poovan/Rasthali).", ta: "1.8×1.8 மீ அல்லது 2.1×2.1 மீ." },
+    irrigation: { en: "Drip irrigation (15–25 litres/plant/day).", ta: "சொட்டு நீர்ப் பாசனம் (15–25 லிட்டர்/நாள்)." },
+    fertilizer: { en: "NPK in 3rd, 5th, 7th month + TNAU Banana Shakthi.", ta: "3, 5, 7-ஆம் மாதங்களில் NPK + TNAU வாழை சக்தி." },
+    weed: { en: "Leaf mulching, cowpea intercrop, regular desuckering.", ta: "மூடாக்கு, பக்கக்கன்று அகற்றுதல்." },
+    insects: { en: "Pseudostem Weevil, Rhizome Weevil, Aphid, Nematodes.", ta: "தண்டுத் துளைப்பான், கிழங்கு கூன்வண்டு, நூற்புழு." },
+    diseases: { en: "Panama Wilt, Sigatoka Leaf Spot, Bunchy Top Virus.", ta: "பனாமா வாடல், சிகடோகா, முடிக்கொத்து வைரஸ்." },
+    prevention: { en: "Virus-indexed tissue culture plants, field sanitation.", ta: "திசு வளர்ப்புக் கன்றுகள், சுத்தமான வயல்." },
+    organic: { en: "Neem cake 1 kg/plant, pseudostem traps.", ta: "வேப்பம் பிண்ணாக்கு 1 கிலோ, தண்டுப் பொறி." },
+    biological: { en: "Trichoderma viride, Pseudomonas (NRCB FUSICONT).", ta: "டிரைக்கோடெர்மா, சூடோமோனாஸ்." },
+    ipm: { en: "Cosmolure traps, propping & bunch covering.", ta: "இனக்கவர்ச்சிப் பொறி, முட்டுக் கொடுத்தல், தார் உறை." },
+    chemical: { en: "Follow NRCB/TNAU protocols strictly when necessary.", ta: "NRCB/TNAU பரிந்துரைகளைப் பின்பற்றவும்." },
+    harvesting: { en: "Harvest at 11–14 months when finger angles disappear.", ta: "11–14 மாதங்களில் அறுவடை செய்க." }
+  },
+  { id: "coconut", name: "Coconut", ta: "தென்னை", icon: "🥥", img: "https://images.unsplash.com/photo-1589217157232-464b505b197f?auto=format&fit=crop&w=800&q=80",
+    intro: { en: "Kalpavriksha palm of Coimbatore, Tiruppur, Thanjavur, Dindigul, and Kanniyakumari.", ta: "கோவை, திருப்பூர், தஞ்சாவூர், திண்டுக்கல், கன்னியாகுமரி மாவட்டங்களின் முக்கியப் பயிர்." },
+    soil: { en: "Red sandy loam, coastal alluvial (pH 5.5–8.0).", ta: "செம்மண் மற்றும் கடற்கரை வண்டல்." },
+    climate: { en: "Humid tropical climate (25°C–35°C).", ta: "ஈரப்பதமான வெப்பமண்டல காலநிலை." },
+    season: { en: "Jun–Jul and Dec–Jan planting.", ta: "ஜூன்–ஜூலை & டிச–ஜனவரி." },
+    landPrep: { en: "1×1×1 m pits filled with topsoil, FYM, and coconut husks.", ta: "1×1×1 மீ குழிகளில் தொழுவுரம் & மட்டை நிரப்பவும்." },
+    seedSelection: { en: "East Coast Tall, ALR 1, VPM 3, TNAU VHC 2 & VHC 3.", ta: "நெட்டை, ALR 1, VPM 3, VHC 2, VHC 3." },
+    seedQty: { en: "175 seedlings/ha.", ta: "175 கன்றுகள்/எக்டர்." },
+    seedTreatment: { en: "Select healthy 9–12 month seedlings with 6+ leaves.", ta: "9–12 மாத ஆரோக்கியமான கன்றுகளைத் தேர்வு செய்க." },
+    sowing: { en: "Plant in pit center; provide shade for 1st year.", ta: "குழியின் மையத்தில் நட்டு முதல் ஆண்டு நிழல் அமைக்கவும்." },
+    spacing: { en: "7.5×7.5 m (Tall) or 8.0×8.0 m (Hybrids).", ta: "7.5×7.5 மீ அல்லது 8.0×8.0 மீ." },
+    irrigation: { en: "Drip 60–100 litres/palm/day in summer.", ta: "கோடையில் 60–100 லிட்டர் சொட்டு நீர்." },
+    fertilizer: { en: "50 kg FYM + 5 kg Neem cake + TNAU Coconut Tonic root feeding.", ta: "50 கிலோ தொழுவுரம் + 5 கிலோ வேப்பம் பிண்ணாக்கு + TNAU தென்னை டானிக்." },
+    weed: { en: "Basin weeding, frond mulching, intercropping.", ta: "வட்டப்பாத்தி களை, ஓலை மூடாக்கு." },
+    insects: { en: "Rhinoceros Beetle, Red Palm Weevil, Rugose Spiralling Whitefly, Eriophyid Mite.", ta: "காண்டாமிருக வண்டு, சிவப்புக் கூன்வண்டு, சுருள் வெள்ளை ஈ." },
+    diseases: { en: "Thanjavur Wilt (Ganoderma), Bud Rot, Stem Bleeding.", ta: "தஞ்சாவூர் வாடல், குருத்தழுகல், சாறு வடிதல்." },
+    prevention: { en: "Crown cleaning, avoid trunk wounds, burn dead palms.", ta: "குருத்துச் சுத்தம், மரத்தில் காயம் தவிர்த்தல்." },
+    organic: { en: "Neem cake 5 kg/palm, water jet spray & yellow sticky traps for whitefly.", ta: "வேப்பம் பிண்ணாக்கு, தண்ணீர் பீய்ச்சி அடித்தல், மஞ்சள் ஒட்டும் பொறி." },
+    biological: { en: "Encarsia guadeloupae (Rugose Whitefly), Metarhizium.", ta: "என்கார்சியா ஒட்டுண்ணி, மெட்டாரைசியம்." },
+    ipm: { en: "Rhinolure & Ferrolure pheromone traps (1/ha).", ta: "இனக்கவர்ச்சிப் பொறிகள்." },
+    chemical: { en: "NO chemical sprays for Rugose Whitefly (kills Encarsia); follow TNAU/CPCRI.", ta: "சுருள் வெள்ளை ஈக்கு ரசாயன மருந்து தெளிக்க வேண்டாம்." },
+    harvesting: { en: "Harvest mature 11–12 month nuts every 45 days.", ta: "45 நாட்களுக்கு ஒருமுறை முற்றிய காய்களை அறுவடை செய்க." }
+  },
+  { id: "millets", name: "Millets (Ragi, Bajra, Sorghum)", ta: "சிறுதானியங்கள்", icon: "🌿", img: "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=80",
+    intro: { en: "Climate-resilient crops of Dharmapuri, Krishnagiri, Thoothukudi, and Virudhunagar.", ta: "வறட்சியைத் தாங்கி வளரும் சத்துள்ள சிறுதானியங்கள்." },
+    soil: { en: "Red loams, sandy loams, black soils.", ta: "செம்மண், மணற்பாங்கான மற்றும் கரிசல் மண்." },
+    climate: { en: "Warm dry climate (24°C–36°C).", ta: "வறண்ட வெப்ப காலநிலை." },
+    season: { en: "Adi, Purattasi, Thai pattams.", ta: "ஆடி, புரட்டாசி, தைப் பட்டங்கள்." },
+    landPrep: { en: "2–3 ploughings + 12.5 t/ha FYM.", ta: "2–3 உழவு + தொழுவுரம்." },
+    seedSelection: { en: "Ragi CO 15; Bajra CO 10; Sorghum CO 30.", ta: "கேழ்வரகு CO 15; கம்பு CO 10; சோளம் CO 30." },
+    seedQty: { en: "Ragi/Bajra: 5 kg/ha; Sorghum: 15 kg/ha.", ta: "கேழ்வரகு/கம்பு: 5 கிலோ; சோளம்: 15 கிலோ." },
+    seedTreatment: { en: "Azospirillum + Phosphobacteria + Pseudomonas.", ta: "அசோஸ்பைரில்லம் + சூடோமோனாஸ்." },
+    sowing: { en: "Line sowing or Ragi transplanting.", ta: "வரிசை விதைப்பு அல்லது நாற்று நடவு." },
+    spacing: { en: "Ragi 30×10 cm; Bajra/Sorghum 45×15 cm.", ta: "கேழ்வரகு 30×10 செ.மீ; கம்பு/சோளம் 45×15 செ.மீ." },
+    irrigation: { en: "2–3 life-saving irrigations at tillering & earhead stage.", ta: "தூர் கட்டும் மற்றும் கதிர் வரும் பருவத்தில் உயிர் நீர்." },
+    fertilizer: { en: "FYM + TNAU NPK.", ta: "தொழுவுரம் + TNAU NPK." },
+    weed: { en: "Weeding at 15 & 30 DAS.", ta: "15, 30-ஆம் நாளில் களை எடுத்தல்." },
+    insects: { en: "Shoot Fly, Stem Borer, Earhead Bug.", ta: "குருத்து ஈ, தண்டுத் துளைப்பான்." },
+    diseases: { en: "Finger Millet Blast, Downy Mildew.", ta: "குலை நோய், அடிச்சாம்பல்." },
+    prevention: { en: "Early sowing, resistant varieties.", ta: "முன்கூட்டிய விதைப்பு, எதிர்ப்பு ரகங்கள்." },
+    organic: { en: "NSKE 5%, Neem oil 3%.", ta: "வேப்பங்கொட்டைச் சாறு 5%." },
+    biological: { en: "Trichogramma, Pseudomonas foliar spray.", ta: "டிரைக்கோகிரம்மா, சூடோமோனாஸ்." },
+    ipm: { en: "Fishmeal trap for shoot fly, light traps.", ta: "கருவாட்டுப் பொறி, விளக்குப் பொறி." },
+    chemical: { en: "Minimal need; follow TNAU/IIMR only at ETL.", ta: "அவசியமானால் மட்டும் TNAU பரிந்துரை." },
+    harvesting: { en: "Harvest at 95–115 days; dry to 12%.", ta: "95–115 நாட்களில் அறுவடை செய்க." }
+  },
+  { id: "pulses", name: "Pulses (Blackgram, Greengram, Redgram)", ta: "பயறு வகைகள்", icon: "🫘", img: "https://images.unsplash.com/photo-1515543904379-3d757afe72e4?auto=format&fit=crop&w=800&q=80",
+    intro: { en: "Nitrogen-fixing crops grown in rice fallows across Cauvery delta & Cuddalore.", ta: "நெல் தரிசில் சாகுபடி செய்யப்படும் உளுந்து, பாசிப்பயறு, துவரை." },
+    soil: { en: "Well-drained loams & rice fallow clays.", ta: "இருமண்பாடு மற்றும் நெல் தரிசு களிமண்." },
+    climate: { en: "Warm climate (25°C–35°C).", ta: "வெப்பமான காலநிலை." },
+    season: { en: "Adi, Purattasi, Rice fallow (Jan–Feb), Summer.", ta: "ஆடி, புரட்டாசி, நெல் தரிசு, கோடை." },
+    landPrep: { en: "1–2 ploughings or zero-tillage in rice fallows.", ta: "1–2 உழவு அல்லது நெல் தரிசு நேரடி விதைப்பு." },
+    seedSelection: { en: "Blackgram VBN 8, VBN 11; Greengram CO 8; Redgram CO 8.", ta: "உளுந்து VBN 8, 11; பாசிப்பயறு CO 8; துவரை CO 8." },
+    seedQty: { en: "20–25 kg/ha (Black/Greengram); 15 kg/ha (Redgram).", ta: "உளுந்து/பாசிப்பயறு: 20 கிலோ; துவரை: 15 கிலோ." },
+    seedTreatment: { en: "Trichoderma 4 g/kg + Rhizobium.", ta: "டிரைக்கோடெர்மா + ரைசோபியம்." },
+    sowing: { en: "Line sowing or rice fallow broadcasting.", ta: "வரிசை விதைப்பு அல்லது நெல் தரிசு விதைப்பு." },
+    spacing: { en: "30×10 cm (Black/Greengram); 90×30 cm (Redgram).", ta: "30×10 செ.மீ; துவரை 90×30 செ.மீ." },
+    irrigation: { en: "Critical at flowering & pod formation.", ta: "பூக்கும் மற்றும் காய் பிடிக்கும் பருவம்." },
+    fertilizer: { en: "Basal NPK + TNAU Pulse Wonder @ 5 kg/ha at flowering.", ta: "அடியுரம் NPK + TNAU பயறு ஒண்டர் 5 கிலோ/எக்டர்." },
+    weed: { en: "One hand weeding at 20–25 DAS.", ta: "20–25-ஆம் நாளில் களை எடுத்தல்." },
+    insects: { en: "Pod Borer, Whitefly (YMV vector), Aphids.", ta: "காய்ப்புழு, வெள்ளை ஈ, அசுவினி." },
+    diseases: { en: "Yellow Mosaic Virus (YMV), Powdery Mildew.", ta: "மஞ்சள் தேமல் நோய் (YMV), சாம்பல் நோய்." },
+    prevention: { en: "Grow YMV-resistant VBN 8/11, rogue infected plants.", ta: "YMV எதிர்ப்பு VBN 8/11 ரகங்கள்." },
+    organic: { en: "NSKE 5%, Yellow sticky traps.", ta: "வேப்பங்கொட்டைச் சாறு 5%, மஞ்சள் ஒட்டும் பொறி." },
+    biological: { en: "HaNPV, Bt spray, Pseudomonas.", ta: "HaNPV, Bt தெளிப்பு." },
+    ipm: { en: "Pheromone traps (12/ha), bird perches.", ta: "இனக்கவர்ச்சிப் பொறி, பறவைத் தாங்கி." },
+    chemical: { en: "TNAU-approved sprays at ETL; protect honeybees.", ta: "தேனீக்களைப் பாதுகாத்து மாலை நேரத்தில் தெளிக்கவும்." },
+    harvesting: { en: "Harvest when 80% pods turn black/brown.", ta: "80% காய்கள் முற்றியதும் அறுவடை செய்க." }
+  },
+  { id: "turmeric", name: "Turmeric", ta: "மஞ்சள்", icon: "🟡", img: "https://images.unsplash.com/photo-1615485500704-8e990f9900f7?auto=format&fit=crop&w=800&q=80",
+    intro: { en: "GI-tagged Erode & Salem Turmeric — pride of Tamil Nadu.", ta: "புவிசார் குறியீடு பெற்ற ஈரோடு மற்றும் சேலம் மஞ்சள்." },
+    soil: { en: "Well-drained red loamy & alluvial soils (pH 6.0–7.5).", ta: "வடிகால் உள்ள செம்மண் மற்றும் வண்டல் மண்." },
+    climate: { en: "Warm humid climate (20°C–35°C).", ta: "வெப்பமான ஈரப்பத காலநிலை." },
+    season: { en: "May–June (Vaikasi – Aani).", ta: "மே–ஜூன் (வைகாசி – ஆனி)." },
+    landPrep: { en: "4 ploughings + 25 t/ha FYM + 45 cm ridges.", ta: "4 உழவு + 25 டன் தொழுவுரம் + 45 செ.மீ பார்கள்." },
+    seedSelection: { en: "BSR 2, CO 2, Erode Local, Salem Local.", ta: "BSR 2, CO 2, ஈரோடு & சேலம் லோக்கல்." },
+    seedQty: { en: "2,000–2,500 kg rhizomes/ha.", ta: "2,000–2,500 கிலோ/எக்டர்." },
+    seedTreatment: { en: "Pseudomonas + TNAU fungicide dip for 30 min.", ta: "சூடோமோனாஸ் + பூஞ்சாணக்கொல்லி நேர்த்தி." },
+    sowing: { en: "Plant on ridges at 4–5 cm depth + green leaf mulch.", ta: "4–5 செ.மீ ஆழத்தில் நட்டு பசுந்தழை மூடாக்கு." },
+    spacing: { en: "45×15 cm.", ta: "45×15 செ.மீ." },
+    irrigation: { en: "Drip fertigation ideal; stop 15 days before harvest.", ta: "சொட்டு நீர் சிறந்தது; அறுவடைக்கு 15 நாள் முன் நீர் நிறுத்தவும்." },
+    fertilizer: { en: "Split NPK at 30, 60, 90, 120 DAP + Fe & Zn spray.", ta: "30, 60, 90, 120 நாளில் NPK + நுண்ணூட்டம்." },
+    weed: { en: "Mulching + earthing up at 60 & 120 DAP.", ta: "மூடாக்கு + 60, 120 நாளில் மண் அணைத்தல்." },
+    insects: { en: "Rhizome Scale, Shoot Borer, Thrips.", ta: "கிழங்கு செதில் பூச்சி, தண்டுத் துளைப்பான்." },
+    diseases: { en: "Rhizome Rot (Pythium), Leaf Blotch.", ta: "கிழங்கு அழுகல், இலைப் புள்ளி." },
+    prevention: { en: "Strict drainage, crop rotation, healthy seed rhizomes.", ta: "நல்ல வடிகால், நோயற்ற விதை கிழங்கு." },
+    organic: { en: "Neem cake 250 kg/ha, green leaf mulching.", ta: "வேப்பம் பிண்ணாக்கு, பசுந்தழை மூடாக்கு." },
+    biological: { en: "Trichoderma + Pseudomonas soil drenching.", ta: "டிரைக்கோடெர்மா + சூடோமோனாஸ்." },
+    ipm: { en: "Light traps, rogue rot clumps & drench around.", ta: "விளக்குப் பொறி, அழுகல் செடிகளை அகற்றுதல்." },
+    chemical: { en: "TNAU/IISR recommended drenching only for confirmed rot.", ta: "TNAU/IISR பரிந்துரை மருந்துகள்." },
+    harvesting: { en: "Harvest at 8–9 months; steam boil & sun-dry.", ta: "8–9 மாதங்களில் அறுவடை செய்து வேகவைத்து உலர்த்தவும்." }
+  },
+  { id: "tapioca", name: "Tapioca (Cassava)", ta: "மரவள்ளிக் கிழங்கு", icon: "🍠", img: "https://images.unsplash.com/photo-1590165482129-1b8b27698780?auto=format&fit=crop&w=800&q=80",
+    intro: { en: "Major starch & sago crop in Salem, Namakkal, Kallakurichi, and Viluppuram.", ta: "சேலம், நாமக்கல், கள்ளக்குறிச்சி, விழுப்புரம் மாவட்டங்களின் முக்கியப் பயிர்." },
+    soil: { en: "Well-drained red sandy loam (pH 5.5–7.0).", ta: "வடிகால் உள்ள செம்மண்." },
+    climate: { en: "Warm tropical climate; drought tolerant.", ta: "வெப்பமண்டல காலநிலை; வறட்சி தாங்கும்." },
+    season: { en: "Irrigated: Year-round; Rainfed: Apr–May.", ta: "இறவை: ஆண்டு முழுவதும்; மானாவாரி: ஏப்–மே." },
+    landPrep: { en: "3 deep ploughings + 25 t/ha FYM + 75–90 cm ridges.", ta: "3 ஆழ உழவு + 25 டன் தொழுவுரம்." },
+    seedSelection: { en: "CO 2, CO 3, Mulluvadi, H 226, YTP 1 (mosaic-free).", ta: "CO 2, CO 3, முள்ளுவாடி, H 226, YTP 1." },
+    seedQty: { en: "12,500–17,500 setts/ha.", ta: "12,500–17,500 குச்சிகள்/எக்டர்." },
+    seedTreatment: { en: "TNAU sett dip against scale/mealybug.", ta: "மாவுப்பூச்சி தடுப்பு குச்சி நேர்த்தி." },
+    sowing: { en: "Plant vertically; retain 2 shoots at 30 DAP.", ta: "நேராக நட்டு 30 நாளில் 2 துளிர் விடவும்." },
+    spacing: { en: "75×75 cm or 90×90 cm.", ta: "75×75 செ.மீ அல்லது 90×90 செ.மீ." },
+    irrigation: { en: "Every 7–10 days; drip saves 40% water.", ta: "7–10 நாட்களுக்கு ஒருமுறை நீர்." },
+    fertilizer: { en: "Basal 50% N & K + full P; top-dress at 60–90 DAP.", ta: "அடியுரம் + 60–90 நாளில் மேலுரம்." },
+    weed: { en: "Earthing up at 45 & 90 DAP.", ta: "45, 90 நாளில் களை எடுத்து மண் அணைத்தல்." },
+    insects: { en: "Cassava Mealybug, Spiralling Whitefly, Red Spider Mite.", ta: "மாவுப்பூச்சி, சுருள் வெள்ளை ஈ, சிவப்பு சிலந்தி." },
+    diseases: { en: "Cassava Mosaic Disease (CMD), Tuber Rot.", ta: "தேமல் நோய் (CMD), கிழங்கு அழுகல்." },
+    prevention: { en: "Strictly CMD-free stems, rogue infected plants.", ta: "தேமல் இல்லாத தாய் குச்சிகள்." },
+    organic: { en: "Neem oil 2%, yellow sticky traps.", ta: "வேப்பெண்ணெய் 2%, மஞ்சள் ஒட்டும் பொறி." },
+    biological: { en: "Anagyrus lopezi parasitoid (ICAR-NBAIR for Mealybug).", ta: "அனாகைரஸ் லோபெசி ஒட்டுண்ணி." },
+    ipm: { en: "Conserve parasitoids; avoid broad-spectrum sprays.", ta: "உயிரியல் ஒட்டுண்ணிகளைப் பாதுகாக்கவும்." },
+    chemical: { en: "Follow TNAU/CTCRI advisories strictly.", ta: "TNAU/CTCRI பரிந்துரைகளைப் பின்பற்றவும்." },
+    harvesting: { en: "Harvest at 9–10 months when soil cracks near base.", ta: "9–10 மாதங்களில் அறுவடை செய்க." }
+  },
+  { id: "vegetables", name: "Vegetables (Tomato, Brinjal, Chilli, Onion)", ta: "காய்கறிகள்", icon: "🍅", img: "https://images.unsplash.com/photo-1592841200221-a6898f307baa?auto=format&fit=crop&w=800&q=80",
+    intro: { en: "High-value crops of Krishnagiri, Dharmapuri, Dindigul, Theni, and The Nilgiris.", ta: "தக்காளி, கத்திரி, மிளகாய், வெங்காயம் ஆகிய முக்கிய காய்கறிகள்." },
+    soil: { en: "Well-drained sandy loam rich in humus (pH 6.0–7.0).", ta: "அங்ககச் சத்து நிறைந்த வடிகால் மண்." },
+    climate: { en: "18°C–32°C (cool for hill vegetables).", ta: "மிதமான வெப்பநிலை (18°C–32°C)." },
+    season: { en: "May–Jun, Nov–Dec, Feb–Mar.", ta: "மே–ஜூன், நவ–டிச, பிப்–மார்." },
+    landPrep: { en: "Raised beds + 25 t/ha FYM + plastic mulch.", ta: "மேட்டுப் பாத்தி + 25 டன் தொழுவுரம் + மூடாக்கு." },
+    seedSelection: { en: "Tomato PKM 1, CO 3; Brinjal CO 2; Chilli K 2; Onion CO 5.", ta: "தக்காளி PKM 1; கத்திரி CO 2; மிளகாய் K 2; வெங்காயம் CO 5." },
+    seedQty: { en: "Tomato/Brinjal 150–400 g; Chilli 1 kg; Onion 8 kg/ha.", ta: "தக்காளி 150–400 கி; மிளகாய் 1 கிலோ; வெங்காயம் 8 கிலோ." },
+    seedTreatment: { en: "Trichoderma 4 g/kg + Pseudomonas 10 g/kg.", ta: "டிரைக்கோடெர்மா + சூடோமோனாஸ்." },
+    sowing: { en: "Protray seedlings in 40-mesh net house; transplant at 25–30 days.", ta: "பூச்சி வலை குடில் குழித்தட்டு நாற்று நடவு." },
+    spacing: { en: "60×45 cm (Tomato/Brinjal/Chilli); 15×10 cm (Onion).", ta: "60×45 செ.மீ; வெங்காயம் 15×10 செ.மீ." },
+    irrigation: { en: "Drip fertigation daily/alternate day.", ta: "சொட்டு நீர்ப் பாசனம்." },
+    fertilizer: { en: "Water-soluble NPK via drip + Ca & B spray.", ta: "சொட்டு நீர் உரம் + கால்சியம், போரான்." },
+    weed: { en: "Plastic mulching or weeding at 20 & 40 DAT.", ta: "மூடாக்கு அல்லது 20, 40 நாளில் களை." },
+    insects: { en: "Fruit Borer, Thrips, Whitefly, Tuta absoluta.", ta: "காய்ப்புழு, இலைப்பேன், வெள்ளை ஈ." },
+    diseases: { en: "Early/Late Blight, Leaf Curl Virus, Bacterial Wilt.", ta: "இலைக் கருகல், இலை சுருட்டு வைரஸ், வாடல்." },
+    prevention: { en: "Net-house nursery, Marigold trap crop, sticky traps.", ta: "பூச்சி வலை நாற்றங்கால், சாமந்தி பொறிப் பயிர்." },
+    organic: { en: "Neem oil 3%, NSKE 5%, Neem cake.", ta: "வேப்பெண்ணெய் 3%, NSKE 5%." },
+    biological: { en: "Trichoderma, Pseudomonas, Bt, HaNPV.", ta: "டிரைக்கோடெர்மா, சூடோமோனாஸ், Bt, HaNPV." },
+    ipm: { en: "Pheromone traps, staking, clipping bored shoots.", ta: "இனக்கவர்ச்சிப் பொறி, பந்தல் அமைத்தல்." },
+    chemical: { en: "Observe strict Pre-Harvest Interval (PHI); TNAU/IIHR approved only.", ta: "அறுவடை காத்திருப்புக் காலத்தை (PHI) கடைபிடிக்கவும்." },
+    harvesting: { en: "Harvest in cool morning hours & grade cleanly.", ta: "காலை குளிர் நேரத்தில் அறுவடை செய்க." }
+  },
+  { id: "fruits", name: "Fruits (Mango, Guava, Sapota, Grapes)", ta: "பழங்கள்", icon: "🥭", img: "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=800&q=80",
+    intro: { en: "Premier fruit belts in Krishnagiri, Dharmapuri, Theni, Salem, and Dindigul.", ta: "மா, கொய்யா, சப்போட்டா, திராட்சை ஆகிய முக்கிய பழப்பயிர்கள்." },
+    soil: { en: "Deep well-drained red loam & alluvial soils.", ta: "ஆழமான வடிகால் செம்மண்." },
+    climate: { en: "Warm tropical climate.", ta: "வெப்பமண்டல காலநிலை." },
+    season: { en: "July–December planting.", ta: "ஜூலை–டிசம்பர் நடவு." },
+    landPrep: { en: "1×1×1 m pits (mango), solarize, fill with FYM + neem cake.", ta: "1 மீ குழிகளில் தொழுவுரம் + வேப்பம் பிண்ணாக்கு." },
+    seedSelection: { en: "Mango: Alphonso, Banganapalli, Imam Pasand; Guava: L-49.", ta: "மா: அல்போன்சா, பங்கனப்பள்ளி, இமாம்பசந்த்; கொய்யா: L-49." },
+    seedQty: { en: "Mango 100–400 grafts/ha; Guava 277–1,111/ha.", ta: "மா 100–400 ஒட்டுக் கன்றுகள்/எக்டர்." },
+    seedTreatment: { en: "Certified TNAU/Govt nursery grafts.", ta: "TNAU சான்று பெற்ற ஒட்டுக் கன்றுகள்." },
+    sowing: { en: "Keep graft union 15 cm above soil.", ta: "ஒட்டு இணைப்பு மண்ணுக்கு 15 செ.மீ மேல் இருக்க வேண்டும்." },
+    spacing: { en: "Mango 10×10 m (or 5×5 m HDP); Guava 6×6 m.", ta: "மா 10×10 மீ; கொய்யா 6×6 மீ." },
+    irrigation: { en: "Drip irrigation; withhold in mango 2 months pre-flowering.", ta: "சொட்டு நீர்; மாவில் பூப்பதற்கு முன் நீர் நிறுத்தவும்." },
+    fertilizer: { en: "Annual ring-basin FYM + NPK + TNAU Mango Special.", ta: "வட்டப்பாத்தி தொழுவுரம் + TNAU மா ஸ்பெஷல்." },
+    weed: { en: "Basin cleaning & post-harvest canopy pruning.", ta: "வட்டப்பாத்தி சுத்தம் & கவாத்து." },
+    insects: { en: "Mango Hopper, Fruit Fly, Stem Borer, Mealybug.", ta: "மா தத்துப்பூச்சி, பழ ஈ, தண்டுத் துளைப்பான்." },
+    diseases: { en: "Powdery Mildew, Anthracnose, Guava Wilt.", ta: "சாம்பல் நோய், ஆந்த்ராக்னோஸ், கொய்யா வாடல்." },
+    prevention: { en: "Pruning, destroy fallen fruits, trunk banding.", ta: "கவாத்து, விழுந்த பழங்களை அழித்தல்." },
+    organic: { en: "Neem oil 3%, Fish oil rosin soap.", ta: "வேப்பெண்ணெய் 3%, மீன் எண்ணெய் சோப்பு." },
+    biological: { en: "Metarhizium for hoppers, Trichoderma for wilt.", ta: "மெட்டாரைசியம், டிரைக்கோடெர்மா." },
+    ipm: { en: "Methyl Eugenol traps (10/ha) for Fruit Fly, fruit bagging.", ta: "பழ ஈக்கு மெத்தில் யூஜினால் பொறி (10/எக்டர்)." },
+    chemical: { en: "Avoid spraying during peak bee bloom; follow TNAU/IIHR.", ta: "பூக்கும் நேரத்தில் தேனீக்களைப் பாதுகாக்கவும்." },
+    harvesting: { en: "Harvest with 1–2 cm stalk using mango harvester.", ta: "காம்புடன் மா அறுவடைக் கருவி மூலம் பறிக்கவும்." }
+  },
+  { id: "oilseeds", name: "Oilseeds (Sesame, Sunflower, Castor)", ta: "எண்ணெய் வித்துக்கள்", icon: "🌻", img: "https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=800&q=80",
+    intro: { en: "Short-duration oilseeds in Viluppuram, Thanjavur, Erode, Karur, and Virudhunagar.", ta: "எள், சூரியகாந்தி, ஆமணக்கு ஆகிய எண்ணெய் வித்துக்கள்." },
+    soil: { en: "Well-drained sandy loam & medium black soils.", ta: "வடிகால் மணற்பாங்கான மற்றும் கரிசல் மண்." },
+    climate: { en: "Warm sunny climate (25°C–35°C).", ta: "வெயிலுடன் கூடிய வெப்ப காலநிலை." },
+    season: { en: "Kharif, Rabi, Summer/Rice fallow.", ta: "ஆடி, கார்த்திகை, மாசிப் பட்டம்." },
+    landPrep: { en: "Fine tilth ploughing & flat beds.", ta: "நுண்ணிய உழவு & பாத்திகள்." },
+    seedSelection: { en: "Sesame TMV 7, VRI 3; Sunflower CO 2; Castor YRCH 1.", ta: "எள் TMV 7; சூரியகாந்தி CO 2; ஆமணக்கு YRCH 1." },
+    seedQty: { en: "Sesame/Castor 5 kg/ha; Sunflower 6–7 kg/ha.", ta: "எள்/ஆமணக்கு 5 கிலோ; சூரியகாந்தி 6–7 கிலோ." },
+    seedTreatment: { en: "Trichoderma 4 g/kg + Azospirillum.", ta: "டிரைக்கோடெர்மா + அசோஸ்பைரில்லம்." },
+    sowing: { en: "Mix sesame with sand (1:4) for uniform line sowing.", ta: "எள் விதையுடன் மணல் (1:4) கலந்து விதைக்கவும்." },
+    spacing: { en: "Sesame 30×30 cm; Sunflower 60×30 cm; Castor 90×90 cm.", ta: "எள் 30×30; சூரியகாந்தி 60×30; ஆமணக்கு 90×90 செ.மீ." },
+    irrigation: { en: "Critical at branching, flowering & capsule filling.", ta: "பூக்கும் & காய் பிடிக்கும் பருவம்." },
+    fertilizer: { en: "TNAU NPK + MnSO4 (Sesame) / Boron 0.2% (Sunflower).", ta: "TNAU NPK + நுண்ணூட்டச் சத்து." },
+    weed: { en: "Thinning & weeding at 15 & 30 DAS.", ta: "15, 30 நாளில் பயிர் கலைத்து களை எடுத்தல்." },
+    insects: { en: "Shoot Webber, Sunflower Head Borer, Castor Semilooper.", ta: "இலை மடக்குப் புழு, தலைப்புழு, காவடிப்புழு." },
+    diseases: { en: "Sesame Phyllody, Root Rot, Alternaria Blight.", ta: "எள் பூப்பிடி நோய், வேர் அழுகல்." },
+    prevention: { en: "5 honeybee hives/ha in sunflower; rogue phyllody plants.", ta: "சூரியகாந்தியில் 5 தேனீப் பெட்டிகள்/எக்டர்." },
+    organic: { en: "NSKE 5%, yellow sticky traps.", ta: "வேப்பங்கொட்டைச் சாறு 5%, மஞ்சள் ஒட்டும் பொறி." },
+    biological: { en: "Trichogramma, HaNPV, Bt, Trichoderma.", ta: "டிரைக்கோகிரம்மா, HaNPV, Bt." },
+    ipm: { en: "Light traps, bird perches, protect pollinators.", ta: "விளக்குப் பொறி, தேனீக்களைப் பாதுகாத்தல்." },
+    chemical: { en: "Spray only in late afternoon if needed; follow TNAU guide.", ta: "மாலை நேரத்தில் மட்டும் TNAU பரிந்துரை மருந்துகள்." },
+    harvesting: { en: "Harvest sesame at 80–85 days before capsules shatter.", ta: "80–85 நாளில் காய்கள் வெடிக்கும் முன் அறுவடை செய்க." }
+  }
+];
+
+const PEST_LIBRARY = [
+  { crop: "Paddy", cropTa: "நெல்", name: "Brown Planthopper (BPH)", nameTa: "புகையான் (BPH)", type: "Insect",
+    attack: { en: "Nymphs and adults suck sap from the base of rice tillers.", ta: "நெல் தூரின் அடிப்பகுதியில் அமர்ந்து சாற்றை உறிஞ்சும்." },
+    symptoms: { en: "Circular drying patches ('Hopperburn') & sooty mould.", ta: "வயலில் வட்டமாகப் பயிர்கள் கருகிவிடும் (புகையான் எரிவு)." },
+    prevention: { en: "30 cm alleyways every 2 m; avoid excess N; drain water 3–4 days.", ta: "2 மீட்டருக்கு 30 செ.மீ பட்டம் விடவும்; நீரை வடிக்கவும்." },
+    organic: { en: "NSKE 5% or Neem oil 3% directed at plant base.", ta: "வேப்பங்கொட்டைச் சாறு 5% தூரில் படும்படி தெளிக்கவும்." },
+    biological: { en: "Conserve mirid bugs, wolf spiders & ladybird beetles.", ta: "மிரிட் பூச்சி, சிலந்தி & பொறிவண்டுகளைப் பாதுகாக்கவும்." },
+    chemical: { en: "Avoid synthetic pyrethroids. Use TNAU BPH-specific molecules only above ETL (10/hill).", ta: "குத்துக்கு 10 பூச்சிகள் தாண்டினால் மட்டுமே TNAU பரிந்துரை மருந்துகள்." },
+    precautions: { en: "Wear mask & gloves; spray in calm weather.", ta: "முகக்கவசம், கையுறை அணியவும்." }
+  },
+  { crop: "Maize", cropTa: "மக்காச்சோளம்", name: "Fall Armyworm", nameTa: "படைப்புழு", type: "Insect",
+    attack: { en: "Larvae hide inside leaf whorl feeding on young leaves and cobs.", ta: "மக்காச்சோளக் குருத்தின் உள்ளே மறைந்து இலைகளையும் கதிர்களையும் தின்னும்." },
+    symptoms: { en: "Window-pane scraping, ragged shot-holes & sawdust-like frass.", ta: "இலைகளில் வரிசையான துளைகள் & குருத்தில் மரத்தூள் கழிவுகள்." },
+    prevention: { en: "Deep summer ploughing, synchronous sowing, cowpea intercrop.", ta: "கோடை உழவு, ஒரே சமயத்தில் விதைப்பு, காராமணி ஊடுபயிர்." },
+    organic: { en: "Sand + lime (9:1) in whorl; Azadirachtin 1500 ppm.", ta: "மணல் + சுண்ணாம்பு குருத்தில் இடுதல்; அசாடிராக்டின் 1500 ppm." },
+    biological: { en: "Metarhizium rileyi or Bt spray; Trichogramma pretiosum.", ta: "மெட்டாரைசியம் ரைலி அல்லது பி.டி (Bt) தெளித்தல்." },
+    chemical: { en: "Direct TNAU/IIMR approved sprays into whorl at ETL (10% damage).", ta: "10% சேதம் தாண்டினால் TNAU/IIMR பரிந்துரை மருந்துகள்." },
+    precautions: { en: "Do not feed freshly sprayed fodder to cattle.", ta: "மருந்து தெளித்த பயிரை காத்திருப்புக் காலத்திற்கு முன் கால்நடைக்கு இட வேண்டாம்." }
+  },
+  { crop: "Cotton", cropTa: "பருத்தி", name: "Pink Bollworm", nameTa: "இளஞ்சிவப்பு காய்ப்புழு", type: "Insect",
+    attack: { en: "Pink larvae enter flowers and green bolls, cutting seeds and lint.", ta: "பூக்கள் மற்றும் காய்களின் உள்ளே நுழைந்து பஞ்சைச் சேதப்படுத்தும்." },
+    symptoms: { en: "'Rosette' twisted flowers, pin-head holes, stained lint.", ta: "ரோஜாப்பூ போல் முறுக்கிய பூக்கள், கறைபடிந்த பஞ்சு." },
+    prevention: { en: "Terminate crop within 160 days; do not ratoon.", ta: "160 நாட்களுக்குள் பயிரை முடிக்கவும்; மறுதாம்பு தவிர்க்கவும்." },
+    organic: { en: "NSKE 5% spray; destroy rosette flowers.", ta: "வேப்பங்கொட்டைச் சாறு 5%; முறுக்கிய பூக்களை அழித்தல்." },
+    biological: { en: "Release Trichogramma bactrae @ 60,000/ha.", ta: "டிரைக்கோகிரம்மா பாக்ட்ரே 60,000/எக்டர் விடுதல்." },
+    chemical: { en: "Apply CICR/TNAU sprays when pheromone trap catches >8 moths/night.", ta: "இனக்கவர்ச்சிப் பொறியில் 8 அந்துப்பூச்சிகள் சிக்கினால் TNAU/CICR மருந்துகள்." },
+    precautions: { en: "Rotate chemical groups; store locked away from children.", ta: "மருந்துகளை மாற்றிப் பயன்படுத்தவும்." }
+  },
+  { crop: "Coconut", cropTa: "தென்னை", name: "Rugose Spiralling Whitefly", nameTa: "சுருள் வெள்ளை ஈ", type: "Insect",
+    attack: { en: "Lays spiral egg rings on leaflet underside and sucks sap.", ta: "ஓலை அடிப்பகுதியில் சுருள் முட்டைகளை இட்டு சாற்றை உறிஞ்சும்." },
+    symptoms: { en: "White waxy spirals under leaves; black sooty mould on lower fronds.", ta: "வெள்ளை சுருள் வளையங்கள் & கீழ் ஓலைகளில் கரும்பூசணம்." },
+    prevention: { en: "Avoid moving infested seedlings; balanced nutrition.", ta: "தாக்கப்பட்ட கன்றுகளை மாற்ற வேண்டாம்." },
+    organic: { en: "Forceful plain water jet spray; yellow sticky traps (20/ha).", ta: "வெறும் தண்ணீர் பீய்ச்சி அடித்தல்; மஞ்சள் ஒட்டும் பொறி." },
+    biological: { en: "Conserve Encarsia guadeloupae parasitoid (natural control >80%).", ta: "என்கார்சியா ஒட்டுண்ணியைப் பாதுகாக்கவும்." },
+    chemical: { en: "TNAU/ICAR STRICTLY ADVISE NO CHEMICAL INSECTICIDES — kills Encarsia.", ta: "ரசாயன பூச்சிக்கொல்லிகளைத் தெளிக்கக் கூடாது." },
+    precautions: { en: "Use 1% maida spray only to peel sooty mould after pest subsides.", ta: "கரும்பூசணம் நீக்க 1% மைதா கரைசல் தெளிக்கலாம்." }
+  },
+  { crop: "Banana", cropTa: "வாழை", name: "Panama Wilt (Fusarium)", nameTa: "பனாமா வாடல் நோய்", type: "Disease",
+    attack: { en: "Soil fungus enters roots and blocks water vessels.", ta: "மண் பூஞ்சாணம் வேர் வழியாக நுழைந்து நீர்க் குழாய்களை அடைக்கும்." },
+    symptoms: { en: "Yellowing of older leaves collapsing like a skirt; red-brown inner stem.", ta: "இலைகள் மஞ்சளாகி தொங்கும்; தண்டின் உள்ளே சிவப்பு-பழுப்பு நிறம்." },
+    prevention: { en: "Disease-free tissue culture plants, drainage, paddy rotation.", ta: "திசு வளர்ப்புக் கன்றுகள், வடிகால், நெல் சுழற்சி." },
+    organic: { en: "FYM + Neem cake (1 kg/plant) + lime in acidic soil.", ta: "வேப்பம் பிண்ணாக்கு 1 கிலோ + சுண்ணாம்பு." },
+    biological: { en: "Trichoderma + Pseudomonas (NRCB FUSICONT) at planting, 3rd & 5th month.", ta: "டிரைக்கோடெர்மா + சூடோமோனாஸ் (FUSICONT)." },
+    chemical: { en: "Follow ICAR-NRCB/TNAU drenching for surrounding healthy plants.", ta: "NRCB/TNAU பரிந்துரைப்படி மண் நேர்த்தி." },
+    precautions: { en: "Disinfect pruning knives between plants.", ta: "கத்திகளை ஒவ்வொரு மரத்திற்கும் இடையில் சுத்தம் செய்க." }
+  }
+];
+
+const STORAGE_KEYS = {
+  LANG: 'uk_lang_v2', CURRENT_FARMER: 'uk_current_farmer_v2', CURRENT_VIEW: 'uk_current_view_v2',
+  FARMERS: 'uk_db_farmers_v2', SESSIONS: 'uk_db_sessions_v2', ANALYSES: 'uk_db_analyses_v2',
+  ACTIVITIES: 'uk_db_activities_v2', API_KEY: 'uk_gemini_api_key_v2', ADMIN_AUTH: 'uk_admin_auth_v2'
+};
+function readLS(k, fb) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; } }
+function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+const state = {
+  lang: readLS(STORAGE_KEYS.LANG, 'en'),
+  currentFarmer: readLS(STORAGE_KEYS.CURRENT_FARMER, null),
+  view: 'welcome', regMode: 'register', dbTab: 'crops', selectedCropId: null,
+  selectedDistrictSearch: '', pestSearch: '', cameraImageBase64: null, cameraMimeType: 'image/jpeg',
+  cameraLoading: false, cameraResult: null, cameraError: null,
+  adminAuthed: readLS(STORAGE_KEYS.ADMIN_AUTH, false),
+  adminSearch: '', adminDistrictFilter: 'ALL', adminSelectedFarmerId: null, liveStream: null
+};
+
+(function restoreSession() {
+  const saved = readLS(STORAGE_KEYS.CURRENT_VIEW, 'welcome');
+  if (state.currentFarmer && saved && saved !== 'welcome' && saved !== 'register') state.view = saved;
+  else if (state.adminAuthed && saved === 'admin-dashboard') state.view = 'admin-dashboard';
+})();
+
+function getFarmers() { return readLS(STORAGE_KEYS.FARMERS, []); }
+function saveFarmers(l) { writeLS(STORAGE_KEYS.FARMERS, l); }
+function getSessions() { return readLS(STORAGE_KEYS.SESSIONS, []); }
+function addSession(fid) { const l = getSessions(); l.unshift({ id: 'SES-'+Date.now(), farmerId: fid, time: new Date().toISOString() }); writeLS(STORAGE_KEYS.SESSIONS, l.slice(0,500)); }
+function getAnalyses() { return readLS(STORAGE_KEYS.ANALYSES, []); }
+function addAnalysis(rec) { const l = getAnalyses(); l.unshift(rec); writeLS(STORAGE_KEYS.ANALYSES, l.slice(0,100)); }
+function getActivities() { return readLS(STORAGE_KEYS.ACTIVITIES, []); }
+function logActivity(action, target) {
+  if (!state.currentFarmer) return;
+  const l = getActivities();
+  l.unshift({ id: 'ACT-'+Date.now(), farmerId: state.currentFarmer.farmerId, action, target, time: new Date().toISOString() });
+  writeLS(STORAGE_KEYS.ACTIVITIES, l.slice(0,500));
+}
+
+function showToast(msg, type='success') {
+  const box = document.getElementById('toast-box');
+  const el = document.createElement('div');
+  const c = type==='error' ? 'bg-red-600 text-white' : type==='info' ? 'bg-forest text-white' : 'bg-leaf text-white';
+  el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold ${c} animate-enter max-w-sm`;
+  el.textContent = msg; box.appendChild(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity 0.3s'; setTimeout(() => el.remove(), 300); }, 3200);
+}
+
+function initFloatingLeaves() {
+  const layer = document.getElementById('leaf-layer');
+  const icons = ['🍃','🌿','🌱'];
+  for (let i=0; i<10; i++) {
+    const s = document.createElement('span');
+    s.className = 'leaf-particle text-xl sm:text-2xl';
+    s.textContent = icons[i%3];
+    s.style.left = (Math.random()*95)+'vw';
+    s.style.animationDuration = (14+Math.random()*14)+'s';
+    s.style.animationDelay = (-Math.random()*20)+'s';
+    layer.appendChild(s);
+  }
+}
+
+function setLanguage(l) { state.lang = l; writeLS(STORAGE_KEYS.LANG, l); render(); }
+function toggleLanguage() { setLanguage(state.lang==='en' ? 'ta' : 'en'); }
+function navigate(v, extra={}) {
+  Object.assign(state, extra);
+  if (['home','camera','database','crop-detail','pests'].includes(v) && !state.currentFarmer) state.view = 'register';
+  else if (v==='admin-dashboard' && !state.adminAuthed) state.view = 'admin-login';
+  else state.view = v;
+  writeLS(STORAGE_KEYS.CURRENT_VIEW, state.view);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  render();
+}
+function enterFromWelcome() { navigate(state.currentFarmer ? 'home' : 'register'); }
+function logoutFarmer() {
+  state.currentFarmer = null; writeLS(STORAGE_KEYS.CURRENT_FARMER, null); writeLS(STORAGE_KEYS.CURRENT_VIEW, 'welcome');
+  showToast(state.lang==='ta' ? 'பாதுகாப்பாக வெளியேறினீர்கள்.' : 'Logged out safely.', 'info');
+  navigate('welcome');
+}
+
+function handleFarmerRegister(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const name=(fd.get('name')||'').trim(), contact=(fd.get('contact')||'').trim(), village=(fd.get('village')||'').trim(),
+        district=fd.get('district')||'', taluk=(fd.get('taluk')||'').trim(), pincode=(fd.get('pincode')||'').trim(),
+        mainCrop=fd.get('mainCrop')||'', purpose=(fd.get('purpose')||'').trim();
+  if (!name || !contact || !village || !district) { showToast('Please fill all required fields.', 'error'); return; }
+  const farmers = getFarmers(), now = new Date().toISOString();
+  const existing = farmers.find(f => f.contact === contact);
+  if (existing) {
+    existing.lastLogin = now; saveFarmers(farmers); state.currentFarmer = existing;
+    writeLS(STORAGE_KEYS.CURRENT_FARMER, existing); addSession(existing.farmerId);
+    showToast('Welcome back, ' + existing.name + ' (' + existing.farmerId + ')'); navigate('home'); return;
+  }
+  const nf = { farmerId: `UK-TN-2026-${Math.floor(1000+Math.random()*9000)}`, name, contact, village, district, taluk, pincode, mainCrop, purpose, registeredAt: now, lastLogin: now };
+  farmers.unshift(nf); saveFarmers(farmers); state.currentFarmer = nf;
+  writeLS(STORAGE_KEYS.CURRENT_FARMER, nf); addSession(nf.farmerId); logActivity('Registered', nf.district);
+  showToast('Registration Successful! Farmer ID: ' + nf.farmerId); navigate('home');
+}
+
+function handleQuickLogin(e) {
+  e.preventDefault();
+  const q = (document.getElementById('quick-login-input').value||'').trim().toLowerCase();
+  const farmers = getFarmers();
+  const found = farmers.find(f => f.contact.toLowerCase()===q || f.farmerId.toLowerCase()===q);
+  if (!found) { showToast('No farmer found. Please register.', 'error'); return; }
+  found.lastLogin = new Date().toISOString(); saveFarmers(farmers); state.currentFarmer = found;
+  writeLS(STORAGE_KEYS.CURRENT_FARMER, found); addSession(found.farmerId);
+  showToast('Logged in! ' + found.name); navigate('home');
+}
+
+function handleFileSelected(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const maxD = 900; let w = img.width, h = img.height;
+      if (w > maxD || h > maxD) { if (w > h) { h = Math.round(h*maxD/w); w = maxD; } else { w = Math.round(w*maxD/h); h = maxD; } }
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img,0,0,w,h);
+      state.cameraImageBase64 = c.toDataURL('image/jpeg', 0.82); state.cameraMimeType = 'image/jpeg';
+      state.cameraResult = null; state.cameraError = null; render();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file); ev.target.value = '';
+}
+
+async function openLiveCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { document.getElementById('mobile-camera-input').click(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    state.liveStream = stream;
+    document.getElementById('live-video').srcObject = stream;
+    document.getElementById('camera-modal').classList.remove('hidden');
+  } catch (err) {
+    showToast('Using direct photo capture.', 'info');
+    document.getElementById('mobile-camera-input').click();
+  }
+}
+function stopLiveCamera() {
+  if (state.liveStream) { state.liveStream.getTracks().forEach(t => t.stop()); state.liveStream = null; }
+  document.getElementById('camera-modal').classList.add('hidden');
+}
+function captureLivePhoto() {
+  const v = document.getElementById('live-video'), c = document.getElementById('live-canvas');
+  if (!v.videoWidth) return;
+  const maxD = 900; let w = v.videoWidth, h = v.videoHeight;
+  if (w > maxD || h > maxD) { if (w > h) { h = Math.round(h*maxD/w); w = maxD; } else { w = Math.round(w*maxD/h); h = maxD; } }
+  c.width = w; c.height = h; c.getContext('2d').drawImage(v,0,0,w,h);
+  state.cameraImageBase64 = c.toDataURL('image/jpeg', 0.82); state.cameraResult = null; state.cameraError = null;
+  stopLiveCamera(); render();
+}
+function clearCameraImage() { state.cameraImageBase64 = null; state.cameraResult = null; state.cameraError = null; render(); }
+function openApiModal() { document.getElementById('gemini-key-input').value = readLS(STORAGE_KEYS.API_KEY,''); document.getElementById('api-modal').classList.remove('hidden'); }
+function closeApiModal() { document.getElementById('api-modal').classList.add('hidden'); }
+function saveApiKey() { writeLS(STORAGE_KEYS.API_KEY, document.getElementById('gemini-key-input').value.trim()); closeApiModal(); showToast('Gemini Vision API Key saved!'); render(); }
+function clearApiKey() { writeLS(STORAGE_KEYS.API_KEY, ''); closeApiModal(); showToast('API Key cleared.', 'info'); render(); }
+
+async function analyzeCropImage() {
+  if (!state.cameraImageBase64) return;
+  const apiKey = readLS(STORAGE_KEYS.API_KEY, '');
+  if (!apiKey) { state.cameraError = 'NO_API_KEY'; render(); return; }
+  state.cameraLoading = true; state.cameraError = null; state.cameraResult = null; render();
+  const base64Clean = state.cameraImageBase64.split(',')[1];
+  const promptText = `You are a verified TNAU & ICAR plant protection specialist. Analyze this plant image. Never invent pesticide dosages. Return ONLY valid JSON with keys (include English | Tamil in each string): cropName, insectName, diseaseName, symptoms, reasonForAttack, severity, confidenceScore (0-100), uncertainWarning, treatment, preventionMethods, organicSolutions, biologicalControl, chemicalGuidance.`;
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: promptText }, { inline_data: { mime_type: state.cameraMimeType, data: base64Clean } }] }], generationConfig: { responseMimeType: "application/json" } })
+    });
+    if (!res.ok) { const ed = await res.json().catch(()=>({})); throw new Error(ed.error?.message || `HTTP ${res.status}`); }
+    const data = await res.json();
+    const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+    state.cameraResult = parsed;
+    const thumb = await new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); const s = Math.min(1,220/i.width); c.width=i.width*s; c.height=i.height*s; c.getContext('2d').drawImage(i,0,0,c.width,c.height); r(c.toDataURL('image/jpeg',0.65)); }; i.onerror=()=>r(''); i.src=state.cameraImageBase64; });
+    addAnalysis({ id: 'ANL-'+Date.now(), farmerId: state.currentFarmer?.farmerId||'GUEST', farmerName: state.currentFarmer?.name||'Guest', date: new Date().toISOString(), thumbnail: thumb, result: parsed });
+    logActivity('AI Crop Analysis', parsed.diseaseName || parsed.cropName || 'Plant Scan');
+    showToast('AI Crop Analysis Completed!');
+  } catch (err) { state.cameraError = err.message || 'API Error'; }
+  finally { state.cameraLoading = false; render(); }
+}
+
+function handleAdminLogin(e) {
+  e.preventDefault();
+  if (document.getElementById('admin-user').value.trim()==='Admin' && document.getElementById('admin-pass').value.trim()==='2026') {
+    state.adminAuthed = true; writeLS(STORAGE_KEYS.ADMIN_AUTH, true); showToast('Admin login successful!'); navigate('admin-dashboard');
+  } else showToast('Invalid Admin credentials.', 'error');
+}
+function logoutAdmin() { state.adminAuthed = false; writeLS(STORAGE_KEYS.ADMIN_AUTH, false); navigate('welcome'); }
+function exportFarmersCSV() {
+  const f = getFarmers(); if (!f.length) { showToast('No farmer records.', 'info'); return; }
+  const h = ['Farmer ID','Name','Contact','Village','District','Taluk','Pincode','Main Crop','Purpose','Reg Date','Last Login'];
+  const rows = f.map(x => [x.farmerId,x.name,x.contact,x.village,x.district,x.taluk,x.pincode,x.mainCrop,x.purpose,x.registeredAt,x.lastLogin].map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(','));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([[h.join(','),...rows].join('\n')], {type:'text/csv'})); a.download='uzhavar_kaavalan_farmers.csv'; a.click();
+}
+
+function render() {
+  const showChrome = state.view !== 'welcome';
+  document.getElementById('app-header').classList.toggle('hidden', !showChrome);
+  document.getElementById('app-footer').classList.toggle('hidden', !showChrome);
+  document.getElementById('header-lang-label').textContent = state.lang==='en' ? 'தமிழ்' : 'English';
+  document.getElementById('header-logout-btn').classList.toggle('hidden', !state.currentFarmer);
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+  const root = document.getElementById('app-root');
+  if (state.view==='welcome') root.innerHTML = renderWelcome();
+  else if (state.view==='register') root.innerHTML = renderRegister();
+  else if (state.view==='home') root.innerHTML = renderHome();
+  else if (state.view==='camera') root.innerHTML = renderCamera();
+  else if (state.view==='database') root.innerHTML = renderDatabase();
+  else if (state.view==='crop-detail') root.innerHTML = renderCropDetail();
+  else if (state.view==='pests') root.innerHTML = renderPests();
+  else if (state.view==='admin-login') root.innerHTML = renderAdminLogin();
+  else if (state.view==='admin-dashboard') root.innerHTML = renderAdminDashboard();
+}
+
+function renderWelcome() {
+  const ret = !!state.currentFarmer;
+  return `<div class="min-h-screen relative flex items-center justify-center p-4" style="background: linear-gradient(155deg, rgba(15,41,30,0.88), rgba(27,67,50,0.78), rgba(64,145,108,0.68)), url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;">
+    <div class="max-w-2xl w-full text-center text-white glass-dark rounded-3xl p-7 sm:p-12 shadow-2xl animate-enter">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-leafBright/25 border border-leafBright/40 text-sprout text-xs sm:text-sm font-semibold mb-5">🌾 Tamil Nadu Smart Agriculture Initiative</div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-2">UZHAVAR KAAVALAN</h1>
+      <p class="text-sm sm:text-base font-bold text-amber-200 mb-4">${state.lang==='ta' ? 'வழங்குபவர்: S அபர்ணா (Presented by S Abarna)' : 'Presented by S ABARNA'}</p>
+      <div class="bg-white/10 border border-white/15 rounded-2xl p-4 mb-7 space-y-1">
+        <p class="text-base sm:text-lg font-bold text-sprout">"விவசாயியின் நண்பன் – பயிர்களின் காவலன்"</p>
+        <p class="text-xs sm:text-sm text-white/85">"The Farmer's Friend – Protector of Crops"</p>
+      </div>
+      <p class="text-xs sm:text-sm text-sprout/90 font-medium mb-3">${t('chooseLang')}</p>
+      <div class="grid grid-cols-2 gap-3 max-w-sm mx-auto mb-7">
+        <button onclick="setLanguage('ta')" class="py-3 rounded-xl font-bold text-sm sm:text-base transition border-2 ${state.lang==='ta' ? 'bg-leafBright text-forestDark border-white shadow-lg scale-105' : 'bg-white/10 text-white border-white/25'}">🇮🇳 தமிழ்</button>
+        <button onclick="setLanguage('en')" class="py-3 rounded-xl font-bold text-sm sm:text-base transition border-2 ${state.lang==='en' ? 'bg-leafBright text-forestDark border-white shadow-lg scale-105' : 'bg-white/10 text-white border-white/25'}">🌐 English</button>
+      </div>
+      <button onclick="enterFromWelcome()" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-leafBright to-emerald-400 text-forestDark font-extrabold text-base sm:text-lg shadow-xl hover:scale-[1.02] transition">
+        ${ret ? t('continueHome') + ' (' + state.currentFarmer.name + ')' : t('enterPortal')} →
+      </button>
+      <div class="mt-6 pt-4 border-t border-white/15"><button onclick="navigate('admin-login')" class="text-xs text-amber-200/90 hover:text-white underline">🛡️ ${t('adminLoginTitle')}</button></div>
+    </div>
+  </div>`;
+}
+
+function renderRegister() {
+  const dOpts = TN_DISTRICTS_2020_21.map(d => `<option value="${d.name}">${state.lang==='ta' ? d.ta+' ('+d.name+')' : d.name}</option>`).join('');
+  const cOpts = CROPS_DATA.map(c => `<option value="${c.name}">${state.lang==='ta' ? c.ta+' ('+c.name+')' : c.name}</option>`).join('');
+  return `<div class="max-w-2xl mx-auto px-4 py-8 animate-enter"><div class="glass-card rounded-3xl p-6 sm:p-8">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div><h2 class="text-2xl sm:text-3xl font-extrabold text-forest">${state.regMode==='register'?t('regTitle'):t('quickLoginTitle')}</h2><p class="text-xs sm:text-sm text-gray-600 mt-1">${state.regMode==='register'?t('regSubtitle'):t('quickLoginSub')}</p></div>
+      <button onclick="state.regMode=state.regMode==='register'?'login':'register'; render();" class="px-3.5 py-2 rounded-xl bg-sprout text-forest text-xs font-bold">${state.regMode==='register'?t('returningBtn'):t('newFarmerBtn')}</button>
+    </div>
+    ${state.regMode==='login' ? `<form onsubmit="handleQuickLogin(event)" class="space-y-4">
+      <input id="quick-login-input" type="text" required placeholder="Contact Number or Farmer ID" class="w-full px-4 py-3 rounded-xl border border-leaf/30 bg-white text-sm outline-none" />
+      <button type="submit" class="w-full py-3.5 rounded-xl bg-forest text-white font-extrabold text-sm shadow-lg">${t('loginBtn')} →</button>
+    </form>` : `<form onsubmit="handleFarmerRegister(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div><label class="block text-xs font-bold text-forest mb-1">${t('farmerName')} *</label><input name="name" required class="w-full px-3.5 py-2.5 rounded-xl border border-leaf/30 bg-white text-sm" /></div>
+      <div><label class="block text-xs font-bold text-forest mb-1">${t('contactNumber')} *</label><input name="contact" type="tel" required pattern="[0-9]{10}" class="w-full px-3.5 py-2.5 rounded-xl border border-leaf/30 bg-white text-sm" /></div>
+      <div><label class="block text-xs font-bold text-forest mb-1">${t('village')} *</label><input name="village" required class="w-full px-3.5 py-2.5 rounded-xl border border-leaf/30 bg-white text-sm" /></div>
+      <div><label class="block text-xs font-bold text-forest mb-1">${t('district')} *</label><select name="district" required class="w-full px-3.5 py-2.5 rounded-xl border border-leaf/30 bg-white text-sm"><option value="">-- Select --</option>${dOpts}</select></div>
+      <div><label class="block text-xs font-bold text-forest mb-1">${t('taluk')} *</label><input name="taluk" required class="w-full px-3.5 py-2.5 rounded-xl border border-leaf/30 bg-white text-sm" /></div>
+      <div><label class="block text-xs font-bold text-forest mb-1">${t('pincode')} *</label><input name="pincode" required pattern="[0-9]{6}" class="w-full px-3.5 py-2.5 rounded-xl border border-leaf/30 bg-white text-sm" /></div>
+      <div><label class="block text-xs font-bold text-forest mb-1">${t('mainCrop')} *</label><select name="mainCrop" required class="w-full px-3.5 py-2.5 rounded-xl border border-leaf/30 bg-white text-sm"><option value="">-- Select --</option>${cOpts}</select></div>
+      <div><label class="block text-xs font-bold text-forest mb-1">${t('purpose')} *</label><select name="purpose" required class="w-full px-3.5 py-2.5 rounded-xl border border-leaf/30 bg-white text-sm"><option value="Crop Disease & Pest Detection">Crop Disease & Pest Detection</option><option value="Cultivation Guidance">Cultivation Guidance</option><option value="Organic Pest Control">Organic Pest Control</option><option value="District Crop Info">District Crop Info</option></select></div>
+      <div class="sm:col-span-2 pt-2"><button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-forest to-leaf text-white font-extrabold text-sm shadow-lg">✅ ${t('registerBtn')}</button></div>
+    </form>`}
+  </div></div>`;
+}
+
+function renderHome() {
+  const f = state.currentFarmer;
+  return `<div class="max-w-6xl mx-auto px-4 py-7 animate-enter space-y-7">
+    <div class="rounded-3xl p-6 sm:p-8 text-white shadow-xl" style="background: linear-gradient(125deg, #1B4332, #2D6A4F, #40916C);">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div><div class="text-xs font-bold uppercase text-sprout/90">${t('tagline')}</div><h2 class="text-2xl sm:text-3xl font-extrabold mt-1">${t('welcomeBack')} ${f.name} 🙏</h2><p class="text-xs sm:text-sm text-sprout/90 mt-1">📍 ${f.village}, ${f.district} • 🌾 ${f.mainCrop}</p></div>
+        <div class="bg-white/15 border border-white/25 rounded-2xl px-4 py-3"><div class="text-[11px] text-sprout/80 uppercase font-semibold">${t('farmerIdLabel')}</div><div class="font-mono font-extrabold text-base text-amber-200">${f.farmerId}</div></div>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div onclick="navigate('camera')" class="cursor-pointer group glass-card rounded-3xl overflow-hidden hover:shadow-2xl hover:-translate-y-1 transition flex flex-col">
+        <div class="h-52 relative overflow-hidden"><img src="https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=900&q=80" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" /><div class="absolute inset-0 bg-gradient-to-t from-forestDark/90 via-forestDark/30 to-transparent"></div><div class="absolute bottom-4 left-4 right-4 text-white flex items-center gap-3"><div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-2xl">📷</div><h3 class="text-xl font-extrabold">${t('opt1Title')}</h3></div></div>
+        <div class="p-6 flex-1 flex flex-col justify-between"><p class="text-sm text-gray-700 mb-5">${t('opt1Desc')}</p><div class="w-full py-3 rounded-xl bg-forest text-white font-bold text-center text-sm group-hover:bg-leaf transition">${t('opt1Btn')} →</div></div>
+      </div>
+      <div onclick="navigate('database')" class="cursor-pointer group glass-card rounded-3xl overflow-hidden hover:shadow-2xl hover:-translate-y-1 transition flex flex-col">
+        <div class="h-52 relative overflow-hidden"><img src="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=900&q=80" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" /><div class="absolute inset-0 bg-gradient-to-t from-forestDark/90 via-forestDark/30 to-transparent"></div><div class="absolute bottom-4 left-4 right-4 text-white flex items-center gap-3"><div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-2xl">🌾</div><h3 class="text-xl font-extrabold">${t('opt2Title')}</h3></div></div>
+        <div class="p-6 flex-1 flex flex-col justify-between"><p class="text-sm text-gray-700 mb-5">${t('opt2Desc')}</p><div class="w-full py-3 rounded-xl bg-forest text-white font-bold text-center text-sm group-hover:bg-leaf transition">${t('opt2Btn')} →</div></div>
+      </div>
+    </div>
+    <div onclick="navigate('pests')" class="cursor-pointer glass-card rounded-3xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-l-4 border-l-leaf hover:shadow-xl transition">
+      <div class="flex items-start gap-4"><div class="w-12 h-12 rounded-2xl bg-sprout flex items-center justify-center text-2xl shrink-0">🪲</div><div><h3 class="text-lg font-extrabold text-forest">${t('pestLibTitle')}</h3><p class="text-xs sm:text-sm text-gray-600 mt-1">${t('pestLibDesc')}</p></div></div>
+      <span class="px-5 py-2.5 rounded-xl bg-sprout text-forest font-extrabold text-xs shrink-0">${t('pestLibBtn')} →</span>
+    </div>
+  </div>`;
+}
+
+function renderCamera() {
+  const myA = getAnalyses().filter(a => state.currentFarmer && a.farmerId === state.currentFarmer.farmerId);
+  const hasKey = !!readLS(STORAGE_KEYS.API_KEY, '');
+  return `<div class="max-w-4xl mx-auto px-4 py-6 animate-enter space-y-6">
+    <button onclick="navigate('home')" class="text-xs sm:text-sm font-bold text-forest">${t('backHome')}</button>
+    <div class="glass-card rounded-3xl p-5 sm:p-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div><h2 class="text-2xl font-extrabold text-forest">📷 ${t('cameraTitle')}</h2><p class="text-xs sm:text-sm text-gray-600 mt-1">${t('cameraSub')}</p></div>
+        <button onclick="openApiModal()" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${hasKey?'bg-sprout text-forest border-leaf/30':'bg-amber-50 text-amber-800 border-amber-300'}">${hasKey?'✅ Gemini Vision Connected':'⚠️ Setup Gemini API Key'}</button>
+      </div>
+      <input id="mobile-camera-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleFileSelected(event)" />
+      <input id="gallery-file-input" type="file" accept="image/*" class="hidden" onchange="handleFileSelected(event)" />
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+        <button onclick="document.getElementById('mobile-camera-input').click()" class="py-3.5 px-4 rounded-2xl bg-forest text-white font-bold text-sm">📱 ${t('takePhotoMobile')}</button>
+        <button onclick="openLiveCamera()" class="py-3.5 px-4 rounded-2xl bg-leaf text-white font-bold text-sm">🎥 ${t('openLiveCam')}</button>
+        <button onclick="document.getElementById('gallery-file-input').click()" class="py-3.5 px-4 rounded-2xl bg-sprout text-forest font-bold text-sm border border-leaf/25">🖼️ ${t('uploadGallery')}</button>
+      </div>
+      ${state.cameraImageBase64 ? `<div class="bg-cream rounded-2xl p-4 border border-leaf/20 mb-5">
+        <img src="${state.cameraImageBase64}" class="max-h-80 mx-auto rounded-xl shadow object-contain" />
+        <div class="flex flex-wrap justify-center gap-3 mt-4">
+          <button onclick="clearCameraImage()" class="px-4 py-2.5 rounded-xl bg-gray-200 text-gray-800 font-bold text-xs">🔄 ${t('retake')}</button>
+          <button onclick="analyzeCropImage()" ${state.cameraLoading?'disabled':''} class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-forest to-leaf text-white font-extrabold text-xs shadow-lg">${state.cameraLoading?'⏳ '+t('analyzing'):'🔬 '+t('analyzeBtn')}</button>
+        </div>
+      </div>` : `<div class="border-2 border-dashed border-leaf/30 rounded-2xl p-8 text-center text-gray-500 text-sm bg-cream/60">🌿 Take a clear close-up photo of the affected leaf, stem, or insect.</div>`}
+      ${state.cameraError==='NO_API_KEY' ? `<div class="mt-5 p-5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 space-y-2"><div class="font-extrabold text-sm">🔑 ${t('apiNotConnectedTitle')}</div><p class="text-xs">${t('apiNotConnectedDesc')}</p><button onclick="openApiModal()" class="mt-2 px-4 py-2 rounded-xl bg-amber-600 text-white font-bold text-xs">${t('setupApiNow')}</button></div>` : state.cameraError ? `<div class="mt-5 p-4 rounded-2xl bg-red-50 border border-red-300 text-red-800 text-xs">⚠️ API Error: ${state.cameraError}</div>` : ''}
+      ${state.cameraResult ? renderDiagnosisCards(state.cameraResult) : ''}
+    </div>
+    <div class="glass-card rounded-3xl p-5 sm:p-6">
+      <h3 class="text-lg font-extrabold text-forest mb-4">🕒 ${t('pastAnalyses')} (${myA.length})</h3>
+      ${myA.length===0 ? `<p class="text-xs text-gray-500">${t('noPastAnalyses')}</p>` : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${myA.map(i=>`<div class="bg-white rounded-2xl p-3.5 border border-leaf/15 flex gap-3">${i.thumbnail?`<img src="${i.thumbnail}" class="w-16 h-16 rounded-xl object-cover shrink-0"/>`:''}<div class="text-xs space-y-1 min-w-0"><div class="font-extrabold text-forest truncate">${i.result.cropName||'Crop'}</div><div class="text-red-700 font-semibold truncate">${i.result.diseaseName||i.result.insectName||'Scanned'}</div><div class="text-gray-500">Confidence: ${i.result.confidenceScore??'N/A'}%</div></div></div>`).join('')}</div>`}
+    </div>
+  </div>`;
+}
+
+function renderDiagnosisCards(r) {
+  const conf = Number(r.confidenceScore||0);
+  const rows = [['🌱 Crop',r.cropName],['🐛 Insect',r.insectName],['🦠 Disease',r.diseaseName],['🔍 Symptoms',r.symptoms],['⚡ Reason',r.reasonForAttack],['📊 Severity',r.severity],['💊 Treatment',r.treatment],['🛡️ Prevention',r.preventionMethods],['🌿 Organic',r.organicSolutions],['🐞 Biological',r.biologicalControl],['🧪 Chemical (TNAU/ICAR)',r.chemicalGuidance]];
+  return `<div class="mt-6 space-y-4 animate-enter">
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-forest text-white p-4 rounded-2xl"><div class="font-extrabold text-sm">✅ AI Crop Doctor Report</div><span class="px-3 py-1 rounded-full text-xs font-extrabold ${conf>=75?'bg-leafBright text-forestDark':'bg-amber-300 text-amber-950'}">Confidence: ${conf}%</span></div>
+    ${conf<75||r.uncertainWarning ? `<div class="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold">⚠️ ${r.uncertainWarning||'Confidence below 75%. Please consult your local Agricultural Officer.'}</div>` : ''}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${rows.map(([l,v])=>`<div class="bg-white rounded-2xl p-4 border border-leaf/20"><div class="text-xs font-extrabold text-leaf uppercase mb-1">${l}</div><div class="text-xs sm:text-sm text-gray-800">${v||'N/A'}</div></div>`).join('')}</div>
+  </div>`;
+}
+
+function renderDatabase() {
+  const fd = TN_DISTRICTS_2020_21.filter(d => d.name.toLowerCase().includes(state.selectedDistrictSearch.toLowerCase()) || d.ta.includes(state.selectedDistrictSearch));
+  return `<div class="max-w-7xl mx-auto px-4 py-6 animate-enter space-y-6">
+    <button onclick="navigate('home')" class="text-xs sm:text-sm font-bold text-forest">${t('backHome')}</button>
+    <div class="glass-card rounded-3xl p-6">
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-forest">🌾 ${t('dbTitle')}</h2>
+      <p class="text-xs sm:text-sm text-gray-600 mt-1">${t('dbSub')}</p>
+      <div class="mt-4 p-3.5 rounded-2xl bg-sprout/60 border border-leaf/20 text-xs flex flex-wrap gap-x-4 gap-y-1">
+        <a href="https://agritech.tnau.ac.in/" target="_blank" class="text-leaf underline font-semibold">TNAU Agritech</a>
+        <a href="https://agritech.tnau.ac.in/ta/pdf/season%20n%20crop%202021.pdf" target="_blank" class="text-leaf underline font-semibold">TN Season & Crop Report 2020–21</a>
+        <a href="https://www.csaf.des.tn.gov.in/sites/default/files/2023-05/agriculture_0.pdf" target="_blank" class="text-leaf underline font-semibold">TN Statistical Handbook</a>
+        <a href="https://www.data.desagri.gov.in/website/apy-query-report-web" target="_blank" class="text-leaf underline font-semibold">GoI DES Statistics</a>
+      </div>
+      <div class="flex gap-2 mt-5">
+        <button onclick="state.dbTab='crops'; render();" class="px-4 py-2.5 rounded-xl text-xs font-bold ${state.dbTab==='crops'?'bg-forest text-white':'bg-white text-forest border border-leaf/25'}">🌱 ${t('tabCrops')}</button>
+        <button onclick="state.dbTab='districts'; render();" class="px-4 py-2.5 rounded-xl text-xs font-bold ${state.dbTab==='districts'?'bg-forest text-white':'bg-white text-forest border border-leaf/25'}">🗺️ ${t('tabDistricts')}</button>
+      </div>
+    </div>
+    ${state.dbTab==='crops' ? `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">${CROPS_DATA.map(c=>`<div onclick="openCropDetail('${c.id}')" class="cursor-pointer group glass-card rounded-2xl overflow-hidden hover:shadow-xl transition"><div class="h-32 relative overflow-hidden"><img src="${c.img}" class="w-full h-full object-cover group-hover:scale-105 transition" /><div class="absolute inset-0 bg-gradient-to-t from-forestDark/80 to-transparent"></div><div class="absolute bottom-2.5 left-3 text-white"><div class="text-lg">${c.icon}</div><div class="font-extrabold text-sm">${state.lang==='ta'?c.ta:c.name}</div></div></div><div class="p-3 text-xs font-bold text-leaf flex justify-between"><span>21-Section Guide</span><span>→</span></div></div>`).join('')}</div>` : `<div class="space-y-4">
+      <input type="text" value="${state.selectedDistrictSearch}" oninput="state.selectedDistrictSearch=this.value; render();" placeholder="${t('searchDistrict')}" class="w-full max-w-md px-4 py-2.5 rounded-xl border border-leaf/30 bg-white text-sm" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${fd.map((d,i)=>`<div class="glass-card rounded-2xl p-4 space-y-2"><div class="flex justify-between"><h3 class="font-extrabold text-forest text-base">${i+1}. ${state.lang==='ta'?d.ta:d.name}</h3><span class="px-2 py-0.5 rounded-full bg-sprout text-forest text-[10px] font-bold">2020–21</span></div><div class="flex flex-wrap gap-1.5">${d.crops.map(cn=>`<span class="px-2 py-0.5 rounded-lg bg-cream border border-leaf/20 text-[11px] font-semibold">${cn}</span>`).join('')}</div><div class="text-[11px] text-gray-600 pt-1 border-t">Area & Production: Official 2020–21 TN Season & Crop Report (not invented). ${d.note||''}</div></div>`).join('')}</div>
+    </div>`}
+  </div>`;
+}
+
+function openCropDetail(id) { const c = CROPS_DATA.find(x=>x.id===id); if(c) logActivity('Viewed Crop Guide', c.name); navigate('crop-detail', { selectedCropId: id }); }
+function renderCropDetail() {
+  const c = CROPS_DATA.find(x=>x.id===state.selectedCropId) || CROPS_DATA[0], L = state.lang;
+  const secs = [["1. Introduction",c.intro[L]],["2. Soil",c.soil[L]],["3. Climate",c.climate[L]],["4. Season",c.season[L]],["5. Land Prep",c.landPrep[L]],["6. Seed Selection",c.seedSelection[L]],["7. Seed Qty",c.seedQty[L]],["8. Seed Treatment",c.seedTreatment[L]],["9. Sowing",c.sowing[L]],["10. Spacing",c.spacing[L]],["11. Irrigation",c.irrigation[L]],["12. Fertilizer",c.fertilizer[L]],["13. Weed Mgmt",c.weed[L]],["14. Insects",c.insects[L]],["15. Diseases",c.diseases[L]],["16. Prevention",c.prevention[L]],["17. Organic Control",c.organic[L]],["18. Biological Control",c.biological[L]],["19. IPM",c.ipm[L]],["20. Chemical Mgmt",c.chemical[L]],["21. Harvesting",c.harvesting[L]]];
+  return `<div class="max-w-5xl mx-auto px-4 py-6 animate-enter space-y-6">
+    <button onclick="navigate('database')" class="text-xs sm:text-sm font-bold text-forest">← Back to Database</button>
+    <div class="glass-card rounded-3xl overflow-hidden">
+      <div class="h-52 relative"><img src="${c.img}" class="w-full h-full object-cover" /><div class="absolute inset-0 bg-gradient-to-t from-forestDark/90 to-transparent"></div><div class="absolute bottom-5 left-6 text-white"><h2 class="text-2xl sm:text-4xl font-extrabold">${c.icon} ${c.name} — ${c.ta}</h2></div></div>
+      <div class="p-5 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-4">${secs.map(([h,b])=>`<div class="bg-white rounded-2xl p-4 border border-leaf/15"><h3 class="text-xs sm:text-sm font-extrabold text-forest mb-1">${h}</h3><p class="text-xs sm:text-sm text-gray-700">${b}</p></div>`).join('')}</div>
+    </div>
+  </div>`;
+}
+
+function renderPests() {
+  const L = state.lang, q = state.pestSearch.toLowerCase();
+  const fp = PEST_LIBRARY.filter(p => p.crop.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.nameTa.includes(state.pestSearch));
+  return `<div class="max-w-6xl mx-auto px-4 py-6 animate-enter space-y-6">
+    <button onclick="navigate('home')" class="text-xs sm:text-sm font-bold text-forest">${t('backHome')}</button>
+    <div class="glass-card rounded-3xl p-6"><h2 class="text-2xl font-extrabold text-forest">🪲 ${t('pestLibTitle')}</h2><input type="text" value="${state.pestSearch}" oninput="state.pestSearch=this.value; render();" placeholder="${t('searchPest')}" class="mt-4 w-full max-w-md px-4 py-2.5 rounded-xl border border-leaf/30 bg-white text-sm" /></div>
+    <div class="space-y-5">${fp.map(p=>`<div class="glass-card rounded-3xl p-5 space-y-3"><h3 class="text-lg font-extrabold text-forest">${p.crop}: ${p.name} — ${p.nameTa}</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm"><div class="bg-white p-3 rounded-xl"><b>Attack:</b> ${p.attack[L]}</div><div class="bg-white p-3 rounded-xl"><b>Symptoms:</b> ${p.symptoms[L]}</div><div class="bg-white p-3 rounded-xl"><b>Prevention:</b> ${p.prevention[L]}</div><div class="bg-sprout/40 p-3 rounded-xl"><b>🌿 Organic:</b> ${p.organic[L]}</div><div class="bg-sprout/40 p-3 rounded-xl"><b>🐞 Biological:</b> ${p.biological[L]}</div><div class="bg-amber-50 p-3 rounded-xl"><b>🧪 Chemical (TNAU/ICAR):</b> ${p.chemical[L]}</div></div><div class="p-3 rounded-xl bg-red-50 text-xs text-red-900 font-semibold">⚠️ Precautions: ${p.precautions[L]}</div></div>`).join('')}</div>
+  </div>`;
+}
+
+function renderAdminLogin() {
+  return `<div class="max-w-md mx-auto px-4 py-12 animate-enter"><div class="glass-card rounded-3xl p-6 sm:p-8 space-y-5">
+    <div class="text-center"><div class="text-3xl mb-2">🛡️</div><h2 class="text-2xl font-extrabold text-forest">${t('adminLoginTitle')}</h2></div>
+    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">${t('devNotice')}</div>
+    <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+      <input id="admin-user" required placeholder="Username (Admin)" class="w-full px-3.5 py-2.5 rounded-xl border border-leaf/30 bg-white text-sm" />
+      <input id="admin-pass" type="password" required placeholder="Password (2026)" class="w-full px-3.5 py-2.5 rounded-xl border border-leaf/30 bg-white text-sm" />
+      <button type="submit" class="w-full py-3 rounded-xl bg-forest text-white font-extrabold text-sm">Login to Admin Dashboard</button>
+    </form>
+  </div></div>`;
+}
+
+function renderAdminDashboard() {
+  const farmers = getFarmers(), sessions = getSessions(), analyses = getAnalyses(), activities = getActivities();
+  const active = farmers.filter(f => (Date.now()-new Date(f.lastLogin).getTime()) < 86400000).length;
+  const q = state.adminSearch.toLowerCase();
+  const ff = farmers.filter(f => f.name.toLowerCase().includes(q) || f.farmerId.toLowerCase().includes(q) || f.district.toLowerCase().includes(q));
+  const sf = farmers.find(f => f.farmerId === state.adminSelectedFarmerId);
+  return `<div class="max-w-7xl mx-auto px-4 py-6 animate-enter space-y-6">
+    <div class="flex flex-wrap justify-between gap-3"><h2 class="text-2xl font-extrabold text-forest">🛡️ ${t('adminDashTitle')}</h2><div class="flex gap-2"><button onclick="exportFarmersCSV()" class="px-4 py-2 rounded-xl bg-leaf text-white font-bold text-xs">📥 ${t('exportCsv')}</button><button onclick="logoutAdmin()" class="px-4 py-2 rounded-xl bg-red-600 text-white font-bold text-xs">Logout</button></div></div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="glass-card rounded-2xl p-4"><div class="text-xs text-gray-500 font-bold">Total Farmers</div><div class="text-3xl font-extrabold text-forest">${farmers.length}</div></div>
+      <div class="glass-card rounded-2xl p-4"><div class="text-xs text-gray-500 font-bold">Login Sessions</div><div class="text-3xl font-extrabold text-leaf">${sessions.length}</div></div>
+      <div class="glass-card rounded-2xl p-4"><div class="text-xs text-gray-500 font-bold">Active (24h)</div><div class="text-3xl font-extrabold text-emerald-700">${active}</div></div>
+      <div class="glass-card rounded-2xl p-4"><div class="text-xs text-gray-500 font-bold">Camera Analyses</div><div class="text-3xl font-extrabold text-amber-700">${analyses.length}</div></div>
+    </div>
+    <div class="glass-card rounded-3xl p-5 space-y-4">
+      <input type="text" value="${state.adminSearch}" oninput="state.adminSearch=this.value; render();" placeholder="Search farmer..." class="px-3 py-2 rounded-xl border border-leaf/30 bg-white text-xs" />
+      <div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead><tr class="bg-forest text-white"><th class="p-2">ID</th><th class="p-2">Name</th><th class="p-2">Contact</th><th class="p-2">Village</th><th class="p-2">District</th><th class="p-2">Main Crop</th><th class="p-2">Last Login</th></tr></thead><tbody>
+        ${ff.length===0 ? `<tr><td colspan="7" class="p-5 text-center text-gray-500">No farmers registered yet.</td></tr>` : ff.map(f=>`<tr onclick="state.adminSelectedFarmerId='${f.farmerId}'; render();" class="border-b hover:bg-sprout/40 cursor-pointer"><td class="p-2 font-mono font-bold text-leaf">${f.farmerId}</td><td class="p-2 font-bold underline">${f.name}</td><td class="p-2">${f.contact}</td><td class="p-2">${f.village}</td><td class="p-2">${f.district}</td><td class="p-2">${f.mainCrop}</td><td class="p-2">${new Date(f.lastLogin).toLocaleString()}</td></tr>`).join('')}
+      </tbody></table></div>
+    </div>
+    ${sf ? `<div class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"><div class="bg-white rounded-3xl max-w-xl w-full max-h-[80vh] overflow-y-auto p-6 space-y-4"><div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-lg text-forest">${sf.name} (${sf.farmerId})</h3><button onclick="state.adminSelectedFarmerId=null; render();" class="px-3 py-1 bg-gray-100 rounded-lg font-bold text-xs">Close ✕</button></div><div class="text-xs space-y-1 bg-cream p-3 rounded-xl"><div><b>Contact:</b> ${sf.contact}</div><div><b>Address:</b> ${sf.village}, ${sf.taluk}, ${sf.district} - ${sf.pincode}</div><div><b>Crop:</b> ${sf.mainCrop} | <b>Purpose:</b> ${sf.purpose}</div></div><div class="text-xs"><b>Activities (${activities.filter(a=>a.farmerId===sf.farmerId).length}):</b> ${activities.filter(a=>a.farmerId===sf.farmerId).slice(0,10).map(a=>`<div>• ${a.action}: ${a.target}</div>`).join('')||'None'}</div></div></div>` : ''}
+  </div>`;
+}
+
+initFloatingLeaves();
+render();
+</script>
+</body>
+</html>
